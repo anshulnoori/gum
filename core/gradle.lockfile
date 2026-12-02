@@ -1,7 +1,7 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
-com.pedropathing.ivy:core:1.1.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.github.Pedro-Pathing.Ivy:core:857b9d7=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 io.github.java-diff-utils:java-diff-utils:4.12=kotlinInternalAbiValidation
 io.github.nsk90:kstatemachine-jvm:0.38.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 io.github.nsk90:kstatemachine:0.38.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath

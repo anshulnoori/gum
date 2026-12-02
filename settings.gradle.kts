@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Ivy master builds, until Ivy 1.1.2 is released.
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.Pedro-Pathing.Ivy", "core") }
+        }
         // Sloth and its Sinister runtime.
         maven("https://repo.dairy.foundation/releases") {
             content { includeGroupByRegex("dev\\.frozenmilk.*") }

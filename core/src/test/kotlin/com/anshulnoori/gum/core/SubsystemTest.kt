@@ -193,9 +193,9 @@ class SubsystemTest {
         assertEquals(listOf("OFF", "eject effect", "EJECTING", "OFF"), roller.entered)
     }
 
-    // Ivy 1.1.1's Scheduler.execute walks a copy of its running commands. When an earlier command
-    // schedules one that interrupts a later one, the loop still reaches the interrupted command; if
-    // it reports done, Ivy ends it again and removes the roller from the command that took it over.
+    // An earlier command schedules one that interrupts a later one in the same update. Ivy 1.1.1
+    // still ended the interrupted command a second time and took the roller from the new owner;
+    // Ivy#10 fixed that, and this test fails on 1.1.1.
     @Test
     fun `an interrupted request never strips the roller from the command that took it over`() {
         var go = false

@@ -170,7 +170,7 @@ Research is not permission to run development services during matches.
 ## Decisions still required
 
 - First event date, robot hardware, team workflow, and measurable reliability targets
-- Reentrant schedule/cancel policy for commands scheduled inside Ivy's update. The [implementation plan](implementation-plan.md) records Ivy 1.1.1's behavior. Gum's own commands report done only until they end, so Ivy does not end them twice; a policy for raw Ivy commands remains.
+- Reentrant schedule/cancel policy for commands scheduled inside Ivy's update. The [implementation plan](implementation-plan.md) records Ivy 1.1.1's behavior. Ivy#10 stops Ivy from ending an interrupted command twice; a policy for raw Ivy commands remains.
 - Fault handling (conflicts use Ivy's priority and `ConflictBehavior`)
 - State-machine topology for coordinated mechanisms
 

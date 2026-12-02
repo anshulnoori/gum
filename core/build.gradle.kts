@@ -16,7 +16,8 @@ java {
 
 dependencies {
     // Ivy owns commands and reservations. Its Scheduler is a JVM-wide singleton that sessions drive.
-    api("com.pedropathing.ivy:core:1.1.1")
+    // Ivy master with #10-#14; back to com.pedropathing.ivy:core once 1.1.2 is released
+    api("com.github.Pedro-Pathing.Ivy:core:857b9d7")
     // Subsystem builds its state machines with KStateMachine; TeamCode never uses it directly.
     implementation("io.github.nsk90:kstatemachine:0.38.1")
     // Reported button changes cross threads in a bounded circular buffer. The Atomic variants avoid

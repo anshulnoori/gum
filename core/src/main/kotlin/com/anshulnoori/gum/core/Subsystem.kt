@@ -365,36 +365,28 @@ class Region<S : Enum<S>> internal constructor(
 
     internal fun reset() = goInitial()
 
-    // Each command below reports done only until it ends. Ivy 1.1.1's Scheduler.execute can reach a
-    // command that was already interrupted in the same pass; a command that reports done there is
-    // ended again, and Ivy then removes this region from the command that took it over.
-    // Ivy#10 fixes this upstream; the `ended` flags go once Gum builds against a release with it.
-    internal fun requestCommand(to: S, from: Set<S>?, guard: (() -> Boolean)?, effect: () -> Unit): Command {
-        var ended = false
-        return Command.build()
+    internal fun requestCommand(to: S, from: Set<S>?, guard: (() -> Boolean)?, effect: () -> Unit): Command =
+        Command.build()
             .requiring(this)
-            .setStart { ended = false; take(to, from, guard, effect) }
-            .setDone { !ended }
-            .setEnd { ended = it != EndCondition.SUSPENDED }
-    }
+            .setStart { take(to, from, guard, effect) }
+            .setDone { true }
 
     // A hold that Ivy suspends keeps its place: Ivy resumes it later without starting it again, so
     // it takes its state back on its first update after the suspension. Ivy 1.1.1 can also run a
     // command it just suspended once more in the same update, which must not take the state back
     // from the command that took over; a suspension therefore waits for the subsystem's next update.
     internal fun holdCommand(to: S, from: Set<S>?, guard: (() -> Boolean)?, effect: () -> Unit): Command {
-        var ended = false
         var suspendedAt = NOT_SUSPENDED
         return Command.build()
             .requiring(this)
-            .setStart { ended = false; suspendedAt = NOT_SUSPENDED; take(to, from, guard, effect) }
+            .setStart { suspendedAt = NOT_SUSPENDED; take(to, from, guard, effect) }
             .setExecute {
                 if (suspendedAt != NOT_SUSPENDED && owner.updates > suspendedAt) {
                     suspendedAt = NOT_SUSPENDED
                     take(to, from, guard, effect)
                 }
             }
-            .setDone { !ended && suspendedAt == NOT_SUSPENDED && !isIn(to) }
+            .setDone { suspendedAt == NOT_SUSPENDED && !isIn(to) }
             .setEnd {
                 if (it == EndCondition.SUSPENDED) {
                     suspendedAt = owner.updates
@@ -402,7 +394,6 @@ class Region<S : Enum<S>> internal constructor(
                     // Cancelling a suspended hold leaves the region to the command that took it.
                     val suspended = suspendedAt != NOT_SUSPENDED
                     suspendedAt = NOT_SUSPENDED
-                    ended = true
                     if (!suspended && isIn(to) && to != initial) goInitial()
                 }
             }
