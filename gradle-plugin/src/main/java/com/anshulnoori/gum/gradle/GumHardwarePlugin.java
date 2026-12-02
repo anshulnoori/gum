@@ -36,6 +36,15 @@ public class GumHardwarePlugin implements Plugin<Project> {
     private void configure(Project project) {
         GumExtension gum = project.getExtensions().create("gum", GumExtension.class);
 
+        // Gum's KSP processor writes RobotGraph from the app's subsystems.
+        project.getPluginManager().withPlugin("com.google.devtools.ksp", ksp ->
+                project.getDependencies().add("ksp", "com.anshulnoori.gum:ksp:" + gumVersion()));
+        project.afterEvaluate(p -> {
+            if (!p.getPluginManager().hasPlugin("com.google.devtools.ksp")) {
+                throw new GradleException("Apply com.google.devtools.ksp in " + p.getPath() + "; Gum generates RobotGraph with it");
+            }
+        });
+
         // The hardware module of this plugin's own version, compiled by the app's Kotlin version.
         Configuration hardware = jvmClasspath(project, "gumHardware",
                 project.provider(() -> "com.anshulnoori.gum:hardware:" + gumVersion()));

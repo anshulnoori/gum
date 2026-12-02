@@ -291,25 +291,37 @@ class Shooter(sensor: Rev2mDistanceSensor = hardware(RobotMap.ballSensor)) : Sub
 
 ## Robot graph
 
-TeamCode lists every subsystem once in a Metro graph extension named `RobotGraph`, in the package of its `RobotConfig` object. The Gum Gradle plugin generates the chain graph it extends and `teleop`, `autonomous`, and `utility` there, typed to it; each INIT creates a new `RobotGraph`:
+Gum's KSP processor writes `RobotGraph`, a Metro graph extension, in the package of TeamCode's `RobotConfig` object. It has one accessor for each class that extends `Subsystem`, named after the class, and a provider that makes one instance per run. The Gum Gradle plugin adds the processor when TeamCode applies `com.google.devtools.ksp`, and generates the chain graph `RobotGraph` extends and `teleop`, `autonomous`, and `utility` there, typed to it; each INIT creates a new `RobotGraph`. For `class Drive(val follower: Follower) : Subsystem()` and `class Intake(motor: DcMotorSimple = hardware(RobotMap.intake)) : Subsystem()`, it writes:
 
 ```kotlin
 @GraphExtension(OpModeScope::class)
 interface RobotGraph : Robot {
+    val drive: Drive
     val intake: Intake
+
+    @Provides @SingleIn(OpModeScope::class)
+    private fun provideDrive(follower: Follower): Drive = Drive(follower = follower)
+
+    @Provides @SingleIn(OpModeScope::class)
+    private fun provideIntake(): Intake = Intake()
 }
 ```
 
-`@SingleIn(OpModeScope::class)` gives each run one intake. Metro uses a constructor default when the graph has no binding for that parameter. `Robot` supplies `battery`.
+- A constructor parameter with a default keeps it; one without comes from the graph.
+- Other bindings come from Metro binding containers contributed to the run's scope, which Metro merges into the graph: `@BindingContainer @ContributesTo(OpModeScope::class) object PedroBindings { @Provides @SingleIn(OpModeScope::class) fun follower(): Follower = ... }`.
+- A subsystem marked `@Inject` gets only its accessor, and Metro constructs it with its own scope annotation.
+- Two subsystems with the same class name fail the build, since both would be `robot.<name>`.
+- `Robot` supplies `battery`.
+
 Each INIT reads every accessor `RobotGraph` declares before setup runs, so every subsystem exists, and enters its initial state, during INIT, even one a program first uses after START.
-INIT reads only accessors, the graph's abstract members; it never calls a `@Provides` function, which has a body, so a public provider does not build an unscoped extra. A subsystem accessor that returns a new instance on each read, because the subsystem lacks `@SingleIn(OpModeScope::class)`, fails INIT with a message saying so.
+INIT reads only accessors, the graph's abstract members; it never calls a `@Provides` function. A subsystem accessor that returns a new instance on each read, such as an `@Inject` subsystem without `@SingleIn(OpModeScope::class)`, fails INIT with a message saying so.
 
 ## Using Pedro
 
 Gum has no Pedro Pathing module. Pedro is an optional integration that TeamCode sets up the way Pedro's own docs do, and Gum runs Pedro's Ivy commands like any other command:
 
 - TeamCode depends on `com.pedropathing:revhub` and keeps Pedro's configs in its own constants file, with device names taken from `RobotMap`, such as `RobotMap.frontLeft.name`, so the generated configuration and the INIT device check cover Pedro's devices.
-- TeamCode's robot graph provides one `Follower` per INIT with a Metro `@Provides @SingleIn(OpModeScope::class)` function built from `hardware.map`. Subsystems that need the follower take it as a constructor parameter.
+- TeamCode provides one `Follower` per INIT from a binding container contributed to `OpModeScope`, built from `hardware.map`. Subsystems that need the follower take it as a constructor parameter.
 - A TeamCode drive subsystem declares no region: it updates the follower in `beforeCommands`, before commands run, as Pedro's docs do, and stops the drivetrain in `onStop`.
 - Follower commands require the follower, so Ivy gives the drivetrain one owner. A stick drive runs as a low-priority command that Ivy suspends: `.setPriority(Int.MIN_VALUE).setInterruptedBehavior(InterruptedBehavior.SUSPEND)`.
 - Tuning uses Pedro's AutoTune and its `@Tuner` methods, with AutoTune added by `debugImplementation` and as `compileOnly`, so the procedures stay in `main` while release builds leave AutoTune out; AutoTune serves a web page whenever it is installed, and rule R704(D) bans that in matches.
