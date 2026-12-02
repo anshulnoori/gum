@@ -5,7 +5,7 @@ The build generates the FTC robot configuration from it, the Robot Controller ac
 
 ## Declare the wiring
 
-Put one `RobotConfig` object in `TeamCode/src/hardware/kotlin`:
+Put one `RobotConfig` object in its own Kotlin file in TeamCode, and name that file in TeamCode's `build.gradle`: `gum { robotMap = file('src/main/java/org/firstinspires/ftc/teamcode/config/RobotMap.kt') }`. The file may use only Gum's hardware types, not the FTC SDK, because the build also compiles it alone:
 
 ```kotlin
 object RobotMap : RobotConfig("apex") {
@@ -71,9 +71,9 @@ A tolerance below 0 or not a number fails the build.
 
 Apply `com.anshulnoori.gum.hardware` to the FTC app module after `com.android.application`. It:
 
-1. Compiles `src/hardware/kotlin` once per project on the build machine, with the `kotlin-compiler-embeddable` of the app's Kotlin version.
+1. Compiles the `robotMap` file alone, once per project, on the build machine, with the `kotlin-compiler-embeddable` of the app's Kotlin version.
 2. For each variant, runs Gum's generator, which writes `res/xml/<name>.xml`, a Java class with an `@OnCreate` hook, and `GumPrograms.kt`: `teleop`, `autonomous`, and `utility` in the config object's package, typed to the `RobotGraph` there.
-3. Adds `src/hardware/kotlin` to the app's `main` sources.
+3. Leaves the file in the app's own sources, so the robot uses the same declarations.
 
 The generator writes the format the FTC SDK 12.0 writes: a `LynxUsbDevice` with serial number `(embedded)` and parent module address 173, one `LynxModule` per Control or Expansion Hub and one `ServoHub` per Servo Hub, and device tags from the SDK's device annotations.
 USB devices follow the `LynxUsbDevice`, directly under `<Robot>`: a `Webcam` with its serial number, and an `EthernetDevice` with the Limelight's `ipAddress`, which the SDK passes to `Limelight3A`. The SDK names a scanned Limelight after the hub's own address on that link; Gum uses the Limelight's address, because the SDK only uses that serial number to name the device.

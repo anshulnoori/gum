@@ -1,6 +1,5 @@
 package com.anshulnoori.gum.gradle;
 
-import com.android.build.api.dsl.ApplicationExtension;
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,25 +19,22 @@ import org.gradle.api.tasks.TaskProvider;
 import org.jetbrains.kotlin.gradle.plugin.KotlinBasePlugin;
 
 /**
- * Generates the FTC robot configuration from the {@code RobotConfig} object in
- * {@code src/hardware/kotlin}, inside the FTC app module that applies this plugin.
+ * Generates the FTC robot configuration from the {@code RobotConfig} object in the file that
+ * {@code gum { robotMap = file(...) }} names, inside the FTC app module that applies this plugin.
  *
- * <p>The hardware sources are compiled twice: once for the build machine, so the generator can run
- * the config before resources are packaged, and once with the rest of TeamCode, so code can use
- * the same declarations on the robot. The build-machine compilation sees only Gum's hardware
- * module, so those sources cannot use the FTC SDK.
+ * <p>That file is compiled twice: alone for the build machine, so the generator can run the config
+ * before resources are packaged, and with the rest of the app's sources, so code can use the same
+ * declarations on the robot. The build-machine compilation sees only Gum's hardware module, so the
+ * file cannot use the FTC SDK.
  */
 public class GumHardwarePlugin implements Plugin<Project> {
-    static final String SOURCES = "src/hardware/kotlin";
-
     @Override
     public void apply(Project project) {
         project.getPluginManager().withPlugin("com.android.application", plugin -> configure(project));
     }
 
     private void configure(Project project) {
-        project.getExtensions().getByType(ApplicationExtension.class)
-                .getSourceSets().getByName("main").getKotlin().srcDir(SOURCES);
+        GumExtension gum = project.getExtensions().create("gum", GumExtension.class);
 
         // The hardware module of this plugin's own version, compiled by the app's Kotlin version.
         Configuration hardware = jvmClasspath(project, "gumHardware",
@@ -48,10 +44,12 @@ public class GumHardwarePlugin implements Plugin<Project> {
 
         Provider<Directory> classes = project.getLayout().getBuildDirectory().dir("gum/hardware-classes");
         TaskProvider<CompileGumHardware> compile = project.getTasks().register("compileGumHardware", CompileGumHardware.class, task -> {
-            task.setDescription("Compiles " + SOURCES + " for the build machine.");
+            task.setDescription("Compiles the robot map for the build machine.");
             task.setClasspath(compiler);
             task.getMainClass().set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler");
-            task.getSources().set(project.getLayout().getProjectDirectory().dir(SOURCES));
+            task.getSource().set(gum.getRobotMap().orElse(project.provider(() -> {
+                throw new GradleException("Set gum { robotMap = file('src/main/java/.../RobotMap.kt') } in " + project.getPath());
+            })));
             task.getHardwareClasspath().from(hardware);
             task.getClassesDirectory().set(classes);
         });
