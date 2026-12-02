@@ -288,7 +288,8 @@ internal object Chain : OnCreateEventLoop, OpModeManagerNotifier.Notifications {
  * After cleanup, a program that set up a next program hands off to it through [Chain].
  *
  * Gum owns bulk reads: every hub uses manual caching, cleared once before each update.
- * After each update, Gum sends that update's telemetry to the Driver Station and Panels.
+ * After each update, Gum sends that update's telemetry to the Driver Station and Panels, and
+ * about four times a second to the robot log ([LoggedTelemetry]).
  * For a program made with `debug`, Gum times every phase of each update and shows [Diagnostics] first.
  */
 internal class GumOpMode(
@@ -318,7 +319,8 @@ internal class GumOpMode(
             val hubs = hardwareMap.getAll(LynxModule::class.java)
             hubs.forEach { it.bulkCachingMode = LynxModule.BulkCachingMode.MANUAL }
             currentHardware.set(hardware)
-            environment = FtcEnvironment(hardware, hardwareMap, panels?.mirror(telemetry) ?: telemetry, gamepad1, gamepad2)
+            val logged = LoggedTelemetry(panels?.mirror(telemetry) ?: telemetry, program.name)
+            environment = FtcEnvironment(hardware, hardwareMap, logged, gamepad1, gamepad2)
             environment.chain = chain
             this.environment = environment
             val diagnostics = if (program.debug) Diagnostics(UpdateTiming()) else null
@@ -326,14 +328,14 @@ internal class GumOpMode(
             val reconnect = HubReconnect(hubs, hardware, session)
             sendTelemetry()
             while (opModeInInit()) {
-                update(hubs, reconnect, environment, diagnostics, session::tick)
+                update(hubs, reconnect, logged, environment, diagnostics, session::tick)
                 // INIT has nothing to keep up with, so it does not hold a core at full load.
                 LockSupport.parkNanos(INIT_UPDATE_PAUSE_NANOS)
             }
             if (!isStopRequested) {
-                update(hubs, reconnect, environment, diagnostics, session::start)
+                update(hubs, reconnect, logged, environment, diagnostics, session::start)
                 // opModeIsActive() also yields the thread on every call.
-                while (isStarted && !isStopRequested) update(hubs, reconnect, environment, diagnostics, session::tick)
+                while (isStarted && !isStopRequested) update(hubs, reconnect, logged, environment, diagnostics, session::tick)
             }
             ended = true
         } finally {
@@ -359,12 +361,14 @@ internal class GumOpMode(
     private inline fun update(
         hubs: List<LynxModule>,
         reconnect: HubReconnect,
+        logged: LoggedTelemetry,
         environment: FtcEnvironment,
         diagnostics: Diagnostics?,
         step: () -> Unit,
     ) {
         val timing = diagnostics?.timing
-        panels?.beforeUpdate(environment.telemetry)
+        logged.beforeUpdate()
+        panels?.beforeUpdate(logged.sdk)
         // Added first so the timing heads the telemetry; adding counts as Other.
         diagnostics?.addTo(environment.telemetry)
         timing?.begin()
@@ -376,6 +380,7 @@ internal class GumOpMode(
         step()
         timing?.end(UpdatePhase.PROGRAM)
         telemetry.update()
+        logged.send()
         timing?.end(UpdatePhase.TELEMETRY)
         panels?.send()
         timing?.end(UpdatePhase.PANELS)
