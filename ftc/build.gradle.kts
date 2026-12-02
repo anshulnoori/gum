@@ -32,14 +32,16 @@ dependencies {
     api(project(":hardware"))
     // Sloth registers programs at app start and after each hot reload.
     api("dev.frozenmilk.sinister:Sloth:0.3.2")
-    // Panels: telemetry, field drawing, and live-tuned values in the browser.
-    api("com.bylazar:fullpanels:1.0.20")
+    // Panels is optional: apps that want it add com.bylazar:fullpanels themselves (rule R704(D)
+    // bans it in matches), and Gum uses it only when it is present.
+    compileOnly("com.bylazar:fullpanels:1.0.20")
     // The consuming FTC app supplies the SDK.
     compileOnly("org.firstinspires.ftc:RobotCore:12.0.0")
     compileOnly("org.firstinspires.ftc:Hardware:12.0.0")
     compileOnly("org.firstinspires.ftc:FtcCommon:12.0.0")
 
     testImplementation(kotlin("test-junit"))
+    testImplementation("com.bylazar:fullpanels:1.0.20")
     // The SDK's OpMode lifecycle, for the OpMode and Panels tests.
     testImplementation("org.firstinspires.ftc:RobotCore:12.0.0")
     testImplementation("org.firstinspires.ftc:Hardware:12.0.0")

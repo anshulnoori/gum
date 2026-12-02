@@ -98,3 +98,11 @@ internal fun sendToPanels() {
         }
     }
 }
+
+internal class InstalledPanels : PanelsHooks {
+    override fun mirror(telemetry: Telemetry): Telemetry = PanelsMirroredTelemetry(telemetry)
+    override fun beforeUpdate(telemetry: Telemetry) {
+        (telemetry as PanelsMirroredTelemetry).live = panelsLive()
+    }
+    override fun send() = sendToPanels()
+}

@@ -318,7 +318,7 @@ internal class GumOpMode(
             val hubs = hardwareMap.getAll(LynxModule::class.java)
             hubs.forEach { it.bulkCachingMode = LynxModule.BulkCachingMode.MANUAL }
             currentHardware.set(hardware)
-            environment = FtcEnvironment(hardware, hardwareMap, PanelsMirroredTelemetry(telemetry), gamepad1, gamepad2)
+            environment = FtcEnvironment(hardware, hardwareMap, panels?.mirror(telemetry) ?: telemetry, gamepad1, gamepad2)
             environment.chain = chain
             this.environment = environment
             val diagnostics = if (program.debug) Diagnostics(UpdateTiming()) else null
@@ -364,7 +364,7 @@ internal class GumOpMode(
         step: () -> Unit,
     ) {
         val timing = diagnostics?.timing
-        (environment.telemetry as PanelsMirroredTelemetry).live = panelsLive()
+        panels?.beforeUpdate(environment.telemetry)
         // Added first so the timing heads the telemetry; adding counts as Other.
         diagnostics?.addTo(environment.telemetry)
         timing?.begin()
@@ -377,13 +377,13 @@ internal class GumOpMode(
         timing?.end(UpdatePhase.PROGRAM)
         telemetry.update()
         timing?.end(UpdatePhase.TELEMETRY)
-        sendToPanels()
+        panels?.send()
         timing?.end(UpdatePhase.PANELS)
     }
 
     private fun sendTelemetry() {
         telemetry.update()
-        sendToPanels()
+        panels?.send()
     }
 
     override fun onGamepadData(gamepad1: Gamepad, gamepad2: Gamepad) {
