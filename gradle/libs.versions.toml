@@ -1,0 +1,37 @@
+[versions]
+agp = "8.13.2"
+kotlin = "2.3.20"
+ksp = "2.3.14"
+ftc = "12.0.0"
+ivy = "857b9d7"
+kstatemachine = "0.38.1"
+jctools = "4.0.7"
+sloth = "0.3.2"
+panels = "1.0.20"
+kotlinpoet = "2.4.0"
+junit = "5.12.2"
+
+[libraries]
+ivy-core = { module = "com.github.Pedro-Pathing.Ivy:core", version.ref = "ivy" }
+kstatemachine = { module = "io.github.nsk90:kstatemachine", version.ref = "kstatemachine" }
+jctools-core = { module = "org.jctools:jctools-core", version.ref = "jctools" }
+sloth = { module = "dev.frozenmilk.sinister:Sloth", version.ref = "sloth" }
+panels = { module = "com.bylazar:fullpanels", version.ref = "panels" }
+ftc-robotcore = { module = "org.firstinspires.ftc:RobotCore", version.ref = "ftc" }
+ftc-hardware = { module = "org.firstinspires.ftc:Hardware", version.ref = "ftc" }
+ftc-common = { module = "org.firstinspires.ftc:FtcCommon", version.ref = "ftc" }
+ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
+kotlinpoet-ksp = { module = "com.squareup:kotlinpoet-ksp", version.ref = "kotlinpoet" }
+android-gradle-api = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
+kotlin-gradle-plugin-api = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin-api", version.ref = "kotlin" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[bundles]
+ftc = ["ftc-robotcore", "ftc-hardware", "ftc-common"]
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+android-library = { id = "com.android.library", version.ref = "agp" }

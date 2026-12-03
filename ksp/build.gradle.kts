@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm")
+    alias(libs.plugins.kotlin.jvm)
 }
 
 description = "Gum's KSP processor, which generates TeamCode's RobotGraph from its subsystems."
@@ -14,6 +14,6 @@ java {
 }
 
 dependencies {
-    implementation("com.google.devtools.ksp:symbol-processing-api:2.3.14")
-    implementation("com.squareup:kotlinpoet-ksp:2.4.0")
+    implementation(libs.ksp.api)
+    implementation(libs.kotlinpoet.ksp)
 }

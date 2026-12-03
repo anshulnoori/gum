@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm")
+    alias(libs.plugins.kotlin.jvm)
 }
 
 description = "Gum's lifecycle, Ivy scheduling, state-machine subsystems, and gamepad events for FTC programs."
@@ -17,16 +17,16 @@ java {
 dependencies {
     // Ivy owns commands and reservations. Its Scheduler is a JVM-wide singleton that sessions drive.
     // Ivy master with #10-#14; back to com.pedropathing.ivy:core once 1.1.2 is released
-    api("com.github.Pedro-Pathing.Ivy:core:857b9d7")
+    api(libs.ivy.core)
     // Subsystem builds its state machines with KStateMachine; TeamCode never uses it directly.
-    implementation("io.github.nsk90:kstatemachine:0.38.1")
+    implementation(libs.kstatemachine)
     // Reported button changes cross threads in a bounded circular buffer. The Atomic variants avoid
     // sun.misc.Unsafe and VarHandle, so they run on the Control Hub's Android 7.
-    implementation("org.jctools:jctools-core:4.0.7")
-    testImplementation(platform("org.junit:junit-bom:5.12.2"))
+    implementation(libs.jctools.core)
+    testImplementation(platform(libs.junit.bom))
     testImplementation(kotlin("test-junit5"))
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 dependencyLocking {

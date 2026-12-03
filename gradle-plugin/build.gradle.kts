@@ -15,9 +15,9 @@ java {
 }
 
 dependencies {
-    compileOnly("com.android.tools.build:gradle-api:8.13.2")
+    compileOnly(libs.android.gradle.api)
     // Reads the version of the Kotlin plugin the app applies.
-    compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.3.20")
+    compileOnly(libs.kotlin.gradle.plugin.api)
 }
 
 // The plugin resolves Gum's hardware module at its own version, which this resource carries.
