@@ -44,9 +44,9 @@ Run `./gradlew :hardware:test` for the hardware configuration.
 The Gradle plugin in `gradle-plugin/` is a separate build that FTC apps include through `pluginManagement`.
 
 The wrapper pins Gradle 9.1.0 and verifies its distribution checksum.
-The modules use Kotlin 2.3.20 and Ivy master (857b9d7, from JitPack) until Ivy 1.1.2 is released. `:core` targets Java 17 bytecode because KStateMachine 0.38.1 does; `:hardware` and `:ftc` target Java 8, and the separately built Gradle plugin targets Java 17. `:ftc` uses AGP 8.13.2 and compiles against FTC SDK 12.0.0.
-Consumers can build Gum from source with a Gradle `includeBuild`; the [apex-2026](https://ampcode.com/@anshulnoori/apex-2026) robot does this.
-The library modules and the Gradle plugin can also publish to a Maven repository; see [Publishing](docs/publishing.md).
+Versions are in `gradle/libs.versions.toml`. The modules use Kotlin 2.3.20 and Ivy master (857b9d7, from JitPack) until Ivy 1.1.2 is released. `:core` targets Java 17 bytecode because KStateMachine 0.38.1 does; `:hardware` and `:ftc` target Java 8, and the separately built Gradle plugin targets Java 17. `:ftc` uses AGP 8.13.2 and compiles against FTC SDK 12.0.0.
+The library modules and the Gradle plugin publish to https://maven.anshulnoori.com, where consumers such as the [apex-2026](https://ampcode.com/@anshulnoori/apex-2026) robot get them; see [Publishing](docs/publishing.md). A Gradle `includeBuild` of this repository also works.
+`nix develop` gives JDK 21, the Android SDK, ktfmt, and git hooks that check Conventional Commits and format staged files.
 
 In a Debian-based orb, `.agents/setup` installs JDK 17 and runs the tests.
 FTC device tests remain necessary before competition use.
