@@ -10,7 +10,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry
  */
 internal interface PanelsHooks {
     fun mirror(telemetry: Telemetry): Telemetry
+
     fun beforeUpdate(telemetry: Telemetry)
+
     fun send()
 }
 

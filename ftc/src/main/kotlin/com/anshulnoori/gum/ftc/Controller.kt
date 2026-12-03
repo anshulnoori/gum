@@ -14,19 +14,24 @@ import java.util.concurrent.CopyOnWriteArrayList
  * one packet. [above], [below], and [between] turn a stick or trigger into a button that changes
  * from the same callback, so a threshold is an event too.
  */
-class Controller internal constructor(
+class Controller
+internal constructor(
     /**
      * The SDK gamepad, for rumble, LEDs, and anything this class does not cover. The SDK copies
      * each packet into it on another thread, so values read from it can mix two packets.
      */
-    val raw: Gamepad,
+    val raw: Gamepad
 ) {
-    /** A button the callback updates. [reported] is its last state posted from there, so unchanged buttons post nothing. */
+    /**
+     * A button the callback updates. [reported] is its last state posted from there, so unchanged
+     * buttons post nothing.
+     */
     private class Input(val button: Button, val read: (Gamepad) -> Boolean) {
         var reported = button.isDown
     }
 
-    // Thresholds join while the callback thread reads it; copy-on-write lets it read without locking.
+    // Thresholds join while the callback thread reads it; copy-on-write lets it read without
+    // locking.
     private val inputs = CopyOnWriteArrayList<Input>()
 
     private fun button(read: (Gamepad) -> Boolean): Button =
@@ -36,10 +41,17 @@ class Controller internal constructor(
     val b = button { it.b || it.circle }
     val x = button { it.x || it.square }
     val y = button { it.y || it.triangle }
-    val cross get() = a
-    val circle get() = b
-    val square get() = x
-    val triangle get() = y
+    val cross
+        get() = a
+
+    val circle
+        get() = b
+
+    val square
+        get() = x
+
+    val triangle
+        get() = y
 
     val dpadUp = button { it.dpad_up }
     val dpadDown = button { it.dpad_down }
@@ -58,9 +70,15 @@ class Controller internal constructor(
     val back = button { it.back || it.share }
     val start = button { it.start || it.options }
     val guide = button { it.guide || it.ps }
-    val share get() = back
-    val options get() = start
-    val ps get() = guide
+    val share
+        get() = back
+
+    val options
+        get() = start
+
+    val ps
+        get() = guide
+
     val touchpad = button { it.touchpad }
 
     // The newest packet from the callback thread, and the one this update reads.
@@ -68,13 +86,24 @@ class Controller internal constructor(
     private var current: Gamepad = latest
 
     /** Right is positive. */
-    val leftStickX: Double get() = current.left_stick_x.toDouble()
+    val leftStickX: Double
+        get() = current.left_stick_x.toDouble()
+
     /** Down is positive, as in the SDK. */
-    val leftStickY: Double get() = current.left_stick_y.toDouble()
-    val rightStickX: Double get() = current.right_stick_x.toDouble()
-    val rightStickY: Double get() = current.right_stick_y.toDouble()
-    val leftTrigger: Double get() = current.left_trigger.toDouble()
-    val rightTrigger: Double get() = current.right_trigger.toDouble()
+    val leftStickY: Double
+        get() = current.left_stick_y.toDouble()
+
+    val rightStickX: Double
+        get() = current.right_stick_x.toDouble()
+
+    val rightStickY: Double
+        get() = current.right_stick_y.toDouble()
+
+    val leftTrigger: Double
+        get() = current.left_trigger.toDouble()
+
+    val rightTrigger: Double
+        get() = current.right_trigger.toDouble()
 
     /** Down while [axis] is greater than [threshold]: `gamepad1.above(Axis.RIGHT_TRIGGER, 0.5)`. */
     fun above(axis: Axis, threshold: Double): Button = button { axis.read(it) > threshold }
@@ -83,14 +112,21 @@ class Controller internal constructor(
     fun below(axis: Axis, threshold: Double): Button = button { axis.read(it) < threshold }
 
     /** Down while [axis] is from [low] to [high], inclusive. */
-    fun between(axis: Axis, low: Double, high: Double): Button = button { axis.read(it) in low..high }
+    fun between(axis: Axis, low: Double, high: Double): Button = button {
+        axis.read(it) in low..high
+    }
 
-    /** Called on the OpMode thread before each update: sticks and triggers read the newest packet. */
+    /**
+     * Called on the OpMode thread before each update: sticks and triggers read the newest packet.
+     */
     internal fun sample() {
         current = latest
     }
 
-    /** Called on the SDK's event loop thread with each new packet, which the SDK does not change afterward. */
+    /**
+     * Called on the SDK's event loop thread with each new packet, which the SDK does not change
+     * afterward.
+     */
     internal fun report(data: Gamepad) {
         latest = data
         // Indexed, so each packet allocates no iterator. Inputs are only appended.
@@ -105,7 +141,9 @@ class Controller internal constructor(
     }
 }
 
-/** A stick axis or trigger, for [Controller.above], [Controller.below], and [Controller.between]. */
+/**
+ * A stick axis or trigger, for [Controller.above], [Controller.below], and [Controller.between].
+ */
 enum class Axis {
     /** Right is positive. */
     LEFT_STICK_X,
@@ -118,12 +156,13 @@ enum class Axis {
     RIGHT_TRIGGER;
 
     // A when, not a stored lambda, so reading a packet boxes no Double.
-    internal fun read(gamepad: Gamepad): Double = when (this) {
-        LEFT_STICK_X -> gamepad.left_stick_x
-        LEFT_STICK_Y -> gamepad.left_stick_y
-        RIGHT_STICK_X -> gamepad.right_stick_x
-        RIGHT_STICK_Y -> gamepad.right_stick_y
-        LEFT_TRIGGER -> gamepad.left_trigger
-        RIGHT_TRIGGER -> gamepad.right_trigger
-    }.toDouble()
+    internal fun read(gamepad: Gamepad): Double =
+        when (this) {
+            LEFT_STICK_X -> gamepad.left_stick_x
+            LEFT_STICK_Y -> gamepad.left_stick_y
+            RIGHT_STICK_X -> gamepad.right_stick_x
+            RIGHT_STICK_Y -> gamepad.right_stick_y
+            LEFT_TRIGGER -> gamepad.left_trigger
+            RIGHT_TRIGGER -> gamepad.right_trigger
+        }.toDouble()
 }

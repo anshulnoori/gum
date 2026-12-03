@@ -25,38 +25,64 @@ import com.qualcomm.robotcore.hardware.PwmControl
 import com.qualcomm.robotcore.hardware.Servo
 import com.qualcomm.robotcore.hardware.VoltageSensor
 import com.qualcomm.robotcore.util.RobotLog
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit
 import kotlin.math.abs
 import kotlin.math.sign
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit
 
 /**
  * Typed access to devices declared in a [RobotConfig], for one session.
  * `hardware(RobotMap.liftLeft)` returns the SDK type for that device's role.
  */
-class Hardware internal constructor(
-    /** The SDK hardware map, for libraries that find devices by name, such as Pedro's `Constants.create`. */
-    val map: HardwareMap,
+class Hardware
+internal constructor(
+    /**
+     * The SDK hardware map, for libraries that find devices by name, such as Pedro's
+     * `Constants.create`.
+     */
+    val map: HardwareMap
 ) {
-    @JvmName("motor") operator fun invoke(device: Device<Role.Motor>): DcMotorEx = cached(device, ::CachedMotor)
-    @JvmName("servo") operator fun invoke(device: Device<Role.Servo>): Servo = cached(device, ::CachedServo)
-    @JvmName("crServo") operator fun invoke(device: Device<Role.CrServo>): CRServo = cached(device, ::CachedCrServo)
-    @JvmName("digital") operator fun invoke(device: Device<Role.Digital>): DigitalChannel = lookup(device)
-    @JvmName("analog") operator fun invoke(device: Device<Role.Analog>): AnalogInput = lookup(device)
+    @JvmName("motor")
+    operator fun invoke(device: Device<Role.Motor>): DcMotorEx = cached(device, ::CachedMotor)
+
+    @JvmName("servo")
+    operator fun invoke(device: Device<Role.Servo>): Servo = cached(device, ::CachedServo)
+
+    @JvmName("crServo")
+    operator fun invoke(device: Device<Role.CrServo>): CRServo = cached(device, ::CachedCrServo)
+
+    @JvmName("digital")
+    operator fun invoke(device: Device<Role.Digital>): DigitalChannel = lookup(device)
+
+    @JvmName("analog")
+    operator fun invoke(device: Device<Role.Analog>): AnalogInput = lookup(device)
+
     @JvmName("imu") operator fun invoke(device: Device<Role.Imu>): IMU = lookup(device)
-    @JvmName("pinpoint") operator fun invoke(device: Device<Role.Pinpoint>): GoBildaPinpointDriver = lookup(device)
+
+    @JvmName("pinpoint")
+    operator fun invoke(device: Device<Role.Pinpoint>): GoBildaPinpointDriver = lookup(device)
+
     @JvmName("otos") operator fun invoke(device: Device<Role.Otos>): SparkFunOTOS = lookup(device)
-    @JvmName("color") operator fun invoke(device: Device<Role.ColorSensorV3>): RevColorSensorV3 = lookup(device)
-    @JvmName("distance") operator fun invoke(device: Device<Role.Distance2m>): Rev2mDistanceSensor = lookup(device)
-    @JvmName("limelight") operator fun invoke(device: Device<Role.Limelight>): Limelight3A = lookup(device)
+
+    @JvmName("color")
+    operator fun invoke(device: Device<Role.ColorSensorV3>): RevColorSensorV3 = lookup(device)
+
+    @JvmName("distance")
+    operator fun invoke(device: Device<Role.Distance2m>): Rev2mDistanceSensor = lookup(device)
+
+    @JvmName("limelight")
+    operator fun invoke(device: Device<Role.Limelight>): Limelight3A = lookup(device)
+
     @JvmName("webcam") operator fun invoke(device: Device<Role.Webcam>): WebcamName = lookup(device)
 
     /**
-     * The main battery, read by the Control Hub, which every configuration has without declaring it.
-     * The SDK gives every module a voltage sensor, a Servo Hub included, and keeps them unordered.
+     * The main battery, read by the Control Hub, which every configuration has without declaring
+     * it. The SDK gives every module a voltage sensor, a Servo Hub included, and keeps them
+     * unordered.
      */
     val battery: VoltageSensor by lazy {
-        map.voltageSensor.entrySet().firstOrNull { it.key == CONTROL_HUB }?.value ?: map.voltageSensor.iterator().next()
+        map.voltageSensor.entrySet().firstOrNull { it.key == CONTROL_HUB }?.value
+            ?: map.voltageSensor.iterator().next()
     }
 
     private companion object {
@@ -70,13 +96,21 @@ class Hardware internal constructor(
     private val cachedDevices = HashMap<Device<*>, Any>()
     private val writeCaches = ArrayList<WriteCache>()
 
-    /** The SDK device, or with a cache tolerance, one write-caching wrapper for the whole session. */
+    /**
+     * The SDK device, or with a cache tolerance, one write-caching wrapper for the whole session.
+     */
     @Suppress("UNCHECKED_CAST")
     private fun <T : Any> cached(device: Device<*>, wrap: (T, WriteCache) -> T): T =
         if (device.cacheTolerance == 0.0) lookup(device)
-        else cachedDevices.getOrPut(device) { wrap(lookup(device), WriteCache(device.cacheTolerance).also { writeCaches += it }) } as T
+        else
+            cachedDevices.getOrPut(device) {
+                wrap(lookup(device), WriteCache(device.cacheTolerance).also { writeCaches += it })
+            } as T
 
-    /** Makes the next write to every write-caching device go through, such as after a hub lost its outputs. */
+    /**
+     * Makes the next write to every write-caching device go through, such as after a hub lost its
+     * outputs.
+     */
     internal fun forgetWrites() {
         var index = 0
         while (index < writeCaches.size) writeCaches[index++].forget()
@@ -100,21 +134,22 @@ class Hardware internal constructor(
     }
 }
 
-private fun sdkType(role: Class<*>): Class<out HardwareDevice> = when (role) {
-    Role.Motor::class.java -> DcMotorEx::class.java
-    Role.Servo::class.java -> Servo::class.java
-    Role.CrServo::class.java -> CRServo::class.java
-    Role.Digital::class.java -> DigitalChannel::class.java
-    Role.Analog::class.java -> AnalogInput::class.java
-    Role.Imu::class.java -> IMU::class.java
-    Role.Pinpoint::class.java -> GoBildaPinpointDriver::class.java
-    Role.Otos::class.java -> SparkFunOTOS::class.java
-    Role.ColorSensorV3::class.java -> RevColorSensorV3::class.java
-    Role.Distance2m::class.java -> Rev2mDistanceSensor::class.java
-    Role.Limelight::class.java -> Limelight3A::class.java
-    Role.Webcam::class.java -> WebcamName::class.java
-    else -> error("No SDK type for role ${role.simpleName}")
-}
+private fun sdkType(role: Class<*>): Class<out HardwareDevice> =
+    when (role) {
+        Role.Motor::class.java -> DcMotorEx::class.java
+        Role.Servo::class.java -> Servo::class.java
+        Role.CrServo::class.java -> CRServo::class.java
+        Role.Digital::class.java -> DigitalChannel::class.java
+        Role.Analog::class.java -> AnalogInput::class.java
+        Role.Imu::class.java -> IMU::class.java
+        Role.Pinpoint::class.java -> GoBildaPinpointDriver::class.java
+        Role.Otos::class.java -> SparkFunOTOS::class.java
+        Role.ColorSensorV3::class.java -> RevColorSensorV3::class.java
+        Role.Distance2m::class.java -> Rev2mDistanceSensor::class.java
+        Role.Limelight::class.java -> Limelight3A::class.java
+        Role.Webcam::class.java -> WebcamName::class.java
+        else -> error("No SDK type for role ${role.simpleName}")
+    }
 
 /**
  * Decides which writes reach the hub. A value within [tolerance] of the last value sent is skipped,
@@ -136,41 +171,123 @@ private class WriteCache(private val tolerance: Double) {
 }
 
 // The wrappers forget the last value whenever a call changes what a value means or does at the
-// hub, so the next write is sent. Writes made without them, such as through `Hardware.map`, are not seen.
+// hub, so the next write is sent. Writes made without them, such as through `Hardware.map`, are not
+// seen.
 
-private class CachedMotor(private val motor: DcMotorEx, private val cache: WriteCache) : DcMotorEx by motor {
-    override fun setPower(power: Double) { if (cache.admits(power)) motor.power = power }
-    override fun setDirection(direction: DcMotorSimple.Direction) { cache.forget(); motor.direction = direction }
-    override fun setMode(mode: DcMotor.RunMode) { cache.forget(); motor.mode = mode }
-    override fun setMotorEnable() { cache.forget(); motor.setMotorEnable() }
-    override fun setMotorDisable() { cache.forget(); motor.setMotorDisable() }
-    override fun setPowerFloat() { cache.forget(); motor.setPowerFloat() }
-    override fun setVelocity(angularRate: Double) { cache.forget(); motor.velocity = angularRate }
-    override fun setVelocity(angularRate: Double, unit: AngleUnit) { cache.forget(); motor.setVelocity(angularRate, unit) }
+private class CachedMotor(private val motor: DcMotorEx, private val cache: WriteCache) :
+    DcMotorEx by motor {
+    override fun setPower(power: Double) {
+        if (cache.admits(power)) motor.power = power
+    }
+
+    override fun setDirection(direction: DcMotorSimple.Direction) {
+        cache.forget()
+        motor.direction = direction
+    }
+
+    override fun setMode(mode: DcMotor.RunMode) {
+        cache.forget()
+        motor.mode = mode
+    }
+
+    override fun setMotorEnable() {
+        cache.forget()
+        motor.setMotorEnable()
+    }
+
+    override fun setMotorDisable() {
+        cache.forget()
+        motor.setMotorDisable()
+    }
+
+    override fun setPowerFloat() {
+        cache.forget()
+        motor.setPowerFloat()
+    }
+
+    override fun setVelocity(angularRate: Double) {
+        cache.forget()
+        motor.velocity = angularRate
+    }
+
+    override fun setVelocity(angularRate: Double, unit: AngleUnit) {
+        cache.forget()
+        motor.setVelocity(angularRate, unit)
+    }
 }
 
 /** REV hub servos are `ServoImplEx`, so the wrapper keeps their [PwmControl]. */
 private class CachedServo(private val servo: Servo, private val cache: WriteCache) :
     Servo by servo, PwmControl by servo as PwmControl {
     private val pwm = servo as PwmControl
-    override fun setPosition(position: Double) { if (cache.admits(position)) servo.position = position }
-    override fun setDirection(direction: Servo.Direction) { cache.forget(); servo.direction = direction }
-    override fun scaleRange(min: Double, max: Double) { cache.forget(); servo.scaleRange(min, max) }
-    override fun setPwmRange(range: PwmControl.PwmRange) { cache.forget(); pwm.pwmRange = range }
-    override fun setPwmEnable() { cache.forget(); pwm.setPwmEnable() }
-    override fun setPwmDisable() { cache.forget(); pwm.setPwmDisable() }
-    override fun setPulseWidth(pulseWidth: Double) { cache.forget(); pwm.pulseWidth = pulseWidth }
+
+    override fun setPosition(position: Double) {
+        if (cache.admits(position)) servo.position = position
+    }
+
+    override fun setDirection(direction: Servo.Direction) {
+        cache.forget()
+        servo.direction = direction
+    }
+
+    override fun scaleRange(min: Double, max: Double) {
+        cache.forget()
+        servo.scaleRange(min, max)
+    }
+
+    override fun setPwmRange(range: PwmControl.PwmRange) {
+        cache.forget()
+        pwm.pwmRange = range
+    }
+
+    override fun setPwmEnable() {
+        cache.forget()
+        pwm.setPwmEnable()
+    }
+
+    override fun setPwmDisable() {
+        cache.forget()
+        pwm.setPwmDisable()
+    }
+
+    override fun setPulseWidth(pulseWidth: Double) {
+        cache.forget()
+        pwm.pulseWidth = pulseWidth
+    }
 }
 
 private class CachedCrServo(private val servo: CRServo, private val cache: WriteCache) :
     CRServo by servo, PwmControl by servo as PwmControl {
     private val pwm = servo as PwmControl
-    override fun setPower(power: Double) { if (cache.admits(power)) servo.power = power }
-    override fun setDirection(direction: DcMotorSimple.Direction) { cache.forget(); servo.direction = direction }
-    override fun setPwmRange(range: PwmControl.PwmRange) { cache.forget(); pwm.pwmRange = range }
-    override fun setPwmEnable() { cache.forget(); pwm.setPwmEnable() }
-    override fun setPwmDisable() { cache.forget(); pwm.setPwmDisable() }
-    override fun setPulseWidth(pulseWidth: Double) { cache.forget(); pwm.pulseWidth = pulseWidth }
+
+    override fun setPower(power: Double) {
+        if (cache.admits(power)) servo.power = power
+    }
+
+    override fun setDirection(direction: DcMotorSimple.Direction) {
+        cache.forget()
+        servo.direction = direction
+    }
+
+    override fun setPwmRange(range: PwmControl.PwmRange) {
+        cache.forget()
+        pwm.pwmRange = range
+    }
+
+    override fun setPwmEnable() {
+        cache.forget()
+        pwm.setPwmEnable()
+    }
+
+    override fun setPwmDisable() {
+        cache.forget()
+        pwm.setPwmDisable()
+    }
+
+    override fun setPulseWidth(pulseWidth: Double) {
+        cache.forget()
+        pwm.pulseWidth = pulseWidth
+    }
 }
 
 /** Called by the generated `@OnCreate` hook. Not part of the TeamCode interface. */
@@ -178,9 +295,10 @@ object RobotConfigActivation {
     private const val PREFERENCES = "gum"
     private const val INSTALLED_WIRING = "installedWiring"
 
-    /** The wiring hash of the configuration in the installed app; null until the app's hook runs. */
-    @Volatile
-    internal var installedWiring: String? = null
+    /**
+     * The wiring hash of the configuration in the installed app; null until the app's hook runs.
+     */
+    @Volatile internal var installedWiring: String? = null
 
     /**
      * Makes the generated configuration active when its wiring is new to this Robot Controller, and
@@ -199,7 +317,12 @@ object RobotConfigActivation {
             manager.setActiveConfig(false, RobotConfigFile(name, resourceId))
             RobotLog.ii("Gum", "Activated robot configuration %s (was %s)", name, active.name)
         } else if (active.name != name) {
-            RobotLog.ii("Gum", "Kept robot configuration %s, chosen on the Driver Station; %s is unchanged", active.name, name)
+            RobotLog.ii(
+                "Gum",
+                "Kept robot configuration %s, chosen on the Driver Station; %s is unchanged",
+                active.name,
+                name,
+            )
         }
         preferences.edit().putString(INSTALLED_WIRING, wiring).apply()
     }
@@ -209,7 +332,13 @@ object RobotConfigActivation {
      * ID: the SDK saves the ID and loads the resource by it, and a rebuild can renumber resources.
      * Otherwise it replaces the active configuration only when [wiringChanged].
      */
-    internal fun shouldActivate(active: RobotConfigFile, name: String, resourceId: Int, wiringChanged: Boolean) =
-        if (active.location == RobotConfigFile.FileLocation.RESOURCE && active.name == name) active.resourceId != resourceId
+    internal fun shouldActivate(
+        active: RobotConfigFile,
+        name: String,
+        resourceId: Int,
+        wiringChanged: Boolean,
+    ) =
+        if (active.location == RobotConfigFile.FileLocation.RESOURCE && active.name == name)
+            active.resourceId != resourceId
         else wiringChanged
 }

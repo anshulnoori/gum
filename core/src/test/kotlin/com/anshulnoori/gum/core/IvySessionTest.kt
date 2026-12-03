@@ -18,11 +18,16 @@ class IvySessionTest {
     fun `commands advance on active ticks before program loops`() {
         val events = mutableListOf<String>()
         val intake = Any()
-        val session = teleop<Unit, Unit>("Driver", dependencies = {
-            loop { events += "program loop" }
-        }) {
-            onStart { recording(events, "collect", intake).schedule() }
-        }.initialize(Unit)
+        val session =
+            teleop<Unit, Unit>(
+                    "Driver",
+                    dependencies = {
+                        loop { events += "program loop" }
+                    },
+                ) {
+                    onStart { recording(events, "collect", intake).schedule() }
+                }
+                .initialize(Unit)
 
         session.tick()
         session.start()
@@ -33,8 +38,10 @@ class IvySessionTest {
         assertEquals(
             listOf(
                 "collect start",
-                "collect execute", "program loop",
-                "collect execute", "program loop",
+                "collect execute",
+                "program loop",
+                "collect execute",
+                "program loop",
             ),
             events,
         )
@@ -47,22 +54,30 @@ class IvySessionTest {
         val leftover = recording(events, "leftover", intake)
         leftover.schedule()
 
-        val first = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-            onStart { recording(events, "first", intake).schedule() }
-        }.initialize(Unit)
+        val first =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                    onStart { recording(events, "first", intake).schedule() }
+                }
+                .initialize(Unit)
         assertFalse(leftover.isScheduled, "INIT clears commands scheduled outside a session")
         first.start()
         first.stop()
 
-        val second = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-            onStart { recording(events, "second", intake).schedule() }
-        }.initialize(Unit)
+        val second =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                    onStart { recording(events, "second", intake).schedule() }
+                }
+                .initialize(Unit)
         second.start()
         second.tick()
         second.stop()
 
-        // Dropped commands get no end callback, and nothing holds the requirement for Ivy to interrupt.
-        assertEquals(listOf("leftover start", "first start", "second start", "second execute"), events)
+        // Dropped commands get no end callback, and nothing holds the requirement for Ivy to
+        // interrupt.
+        assertEquals(
+            listOf("leftover start", "first start", "second start", "second execute"),
+            events,
+        )
         assertFalse(Scheduler.isScheduled(leftover))
     }
 }

@@ -1,11 +1,15 @@
 package com.anshulnoori.gum.core
 
 import com.pedropathing.ivy.Scheduler
-import org.jctools.queues.atomic.MpscAtomicArrayQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.LongSupplier
+import org.jctools.queues.atomic.MpscAtomicArrayQueue
 
-enum class ProgramKind { TELEOP, AUTONOMOUS, UTILITY }
+enum class ProgramKind {
+    TELEOP,
+    AUTONOMOUS,
+    UTILITY,
+}
 
 /** Host-facing metadata. It does not affect lifecycle behavior. */
 data class ProgramMetadata(
@@ -16,37 +20,40 @@ data class ProgramMetadata(
 )
 
 /**
- * A reusable program definition. Dependencies are created only by [initialize].
- * [E] is the environment the host supplies at INIT, such as FTC hardware access.
+ * A reusable program definition. Dependencies are created only by [initialize]. [E] is the
+ * environment the host supplies at INIT, such as FTC hardware access.
  *
- * Setup may end with the program to run next, which chains programs: an autonomous that ends
- * with its TeleOp hands off to it. Any other result means no next program.
+ * Setup may end with the program to run next, which chains programs: an autonomous that ends with
+ * its TeleOp hands off to it. Any other result means no next program.
  */
-class Program<E, D> internal constructor(
+class Program<E, D>
+internal constructor(
     val metadata: ProgramMetadata,
     private val dependencies: ProgramScope<E>.() -> D,
     private val setup: ProgramScope<E>.(D) -> Any?,
     /** True for a program made with [debug]: its host times each update and shows the timing. */
     val debug: Boolean = false,
 ) {
-    val name: String get() = metadata.name
+    val name: String
+        get() = metadata.name
 
     internal fun debugged(): Program<E, D> =
-        if (debug) this else Program(metadata.copy(name = "$name (Debug)"), dependencies, setup, debug = true)
+        if (debug) this
+        else Program(metadata.copy(name = "$name (Debug)"), dependencies, setup, debug = true)
 
     /**
-     * Creates a session on the calling thread and runs dependency creation and setup once.
-     * Every [Subsystem] created by then enters its initial state, still in INIT.
-     * A failure runs registered cleanup before propagating the original error.
+     * Creates a session on the calling thread and runs dependency creation and setup once. Every
+     * [Subsystem] created by then enters its initial state, still in INIT. A failure runs
+     * registered cleanup before propagating the original error.
      *
-     * An INIT tick samples each [Button] and then runs [ProgramScope.initLoop] callbacks.
-     * An active tick runs every [Subsystem]'s reads before commands, samples each [Button] and runs
-     * its actions, advances Ivy's global scheduler, updates every [Subsystem], and runs the program's
-     * own [ProgramScope.loop] callbacks. STOP runs the program's cleanup,
-     * returns subsystems to their initial states, and finally clears the scheduler.
+     * An INIT tick samples each [Button] and then runs [ProgramScope.initLoop] callbacks. An active
+     * tick runs every [Subsystem]'s reads before commands, samples each [Button] and runs its
+     * actions, advances Ivy's global scheduler, updates every [Subsystem], and runs the program's
+     * own [ProgramScope.loop] callbacks. STOP runs the program's cleanup, returns subsystems to
+     * their initial states, and finally clears the scheduler.
      *
-     * With [timing], each tick ends the buttons, Ivy, and subsystems phases as it finishes them; the
-     * host times the rest.
+     * With [timing], each tick ends the buttons, Ivy, and subsystems phases as it finishes them;
+     * the host times the rest.
      */
     fun initialize(environment: E, timing: UpdateTiming? = null): OpModeSession {
         Scheduler.reset()
@@ -58,11 +65,26 @@ class Program<E, D> internal constructor(
             scope.onStop { scope.resetSubsystems() }
             // Runs before subsystems reset: readers stop first.
             scope.onStop { scope.stopBackground() }
-            scope.initLoop { scope.updateButtons(dispatch = false); timing?.end(UpdatePhase.BUTTONS) }
-            scope.loop { scope.updateSubsystemsBeforeCommands(); timing?.end(UpdatePhase.SUBSYSTEMS) }
-            scope.loop { scope.updateButtons(dispatch = true); timing?.end(UpdatePhase.BUTTONS) }
-            scope.loop { Scheduler.execute(); timing?.end(UpdatePhase.IVY) }
-            scope.loop { scope.updateSubsystems(); timing?.end(UpdatePhase.SUBSYSTEMS) }
+            scope.initLoop {
+                scope.updateButtons(dispatch = false)
+                timing?.end(UpdatePhase.BUTTONS)
+            }
+            scope.loop {
+                scope.updateSubsystemsBeforeCommands()
+                timing?.end(UpdatePhase.SUBSYSTEMS)
+            }
+            scope.loop {
+                scope.updateButtons(dispatch = true)
+                timing?.end(UpdatePhase.BUTTONS)
+            }
+            scope.loop {
+                Scheduler.execute()
+                timing?.end(UpdatePhase.IVY)
+            }
+            scope.loop {
+                scope.updateSubsystems()
+                timing?.end(UpdatePhase.SUBSYSTEMS)
+            }
             val graph = scope.dependencies()
             session.chained = scope.setup(graph) as? Program<*, *>
             scope.enterInitialStates()
@@ -74,7 +96,8 @@ class Program<E, D> internal constructor(
 
 /**
  * The same program under its own entry, named "<name> (Debug)", whose host shows loop and per-phase
- * timing at the top of its telemetry: `val debugAuto = debug(auto)`. Works for every kind of program.
+ * timing at the top of its telemetry: `val debugAuto = debug(auto)`. Works for every kind of
+ * program.
  */
 fun <E, D> debug(program: Program<E, D>): Program<E, D> = program.debugged()
 
@@ -84,7 +107,8 @@ fun <E, D> teleop(
     description: String = "",
     dependencies: ProgramScope<E>.() -> D,
     setup: ProgramScope<E>.(D) -> Any?,
-): Program<E, D> = Program(ProgramMetadata(name, ProgramKind.TELEOP, group, description), dependencies, setup)
+): Program<E, D> =
+    Program(ProgramMetadata(name, ProgramKind.TELEOP, group, description), dependencies, setup)
 
 fun <E, D> autonomous(
     name: String,
@@ -92,7 +116,8 @@ fun <E, D> autonomous(
     description: String = "",
     dependencies: ProgramScope<E>.() -> D,
     setup: ProgramScope<E>.(D) -> Any?,
-): Program<E, D> = Program(ProgramMetadata(name, ProgramKind.AUTONOMOUS, group, description), dependencies, setup)
+): Program<E, D> =
+    Program(ProgramMetadata(name, ProgramKind.AUTONOMOUS, group, description), dependencies, setup)
 
 fun <E, D> utility(
     name: String,
@@ -100,17 +125,19 @@ fun <E, D> utility(
     description: String = "",
     dependencies: ProgramScope<E>.() -> D,
     setup: ProgramScope<E>.(D) -> Any?,
-): Program<E, D> = Program(ProgramMetadata(name, ProgramKind.UTILITY, group, description), dependencies, setup)
+): Program<E, D> =
+    Program(ProgramMetadata(name, ProgramKind.UTILITY, group, description), dependencies, setup)
 
 /**
  * Registration is permitted only during dependency creation and setup, on the initializing thread.
  * Register resource cleanup immediately after acquisition, including within a dependency factory.
- * Callbacks must not block waiting for physical motion.
- * Schedule Ivy commands from START or later; Ivy starts a command as soon as it is scheduled.
+ * Callbacks must not block waiting for physical motion. Schedule Ivy commands from START or later;
+ * Ivy starts a command as soon as it is scheduled.
  */
-class ProgramScope<out E> internal constructor(
+class ProgramScope<out E>
+internal constructor(
     /** The host environment for this session. Do not retain it beyond the session. */
-    val environment: E,
+    val environment: E
 ) {
     private val owner = Thread.currentThread()
     private var configuring = true
@@ -132,8 +159,8 @@ class ProgramScope<out E> internal constructor(
     fun loop(callback: () -> Unit) = register(tickCallbacks, callback)
 
     /**
-     * Runs once on shutdown, in reverse registration order, including after setup failure.
-     * Ivy commands still scheduled at STOP are dropped without their `end` callback.
+     * Runs once on shutdown, in reverse registration order, including after setup failure. Ivy
+     * commands still scheduled at STOP are dropped without their `end` callback.
      */
     fun onStop(callback: () -> Unit) = register(stopCallbacks, callback)
 
@@ -166,10 +193,12 @@ class ProgramScope<out E> internal constructor(
     }
 
     // Changes the host's input thread and this session's thread report, applied on this thread at
-    // the next update. A bounded circular buffer of preallocated changes: reporting allocates nothing.
+    // the next update. A bounded circular buffer of preallocated changes: reporting allocates
+    // nothing.
     // It takes several producers, so a button a program reports itself never corrupts it.
     private val posted = MpscAtomicArrayQueue<Button.Change>(POSTED_CAPACITY)
-    // Set when the buffer was full; the next update then applies each button's latest reported state.
+    // Set when the buffer was full; the next update then applies each button's latest reported
+    // state.
     private val overflowed = AtomicBoolean()
     private val changes = ArrayList<Button>()
     private val pressed = ArrayList<Boolean>()
@@ -177,7 +206,8 @@ class ProgramScope<out E> internal constructor(
     internal fun post(button: Button, down: Boolean) {
         if (stopped) return
         button.reported = down
-        if (!posted.offer(if (down) button.pressChange else button.releaseChange)) overflowed.set(true)
+        if (!posted.offer(if (down) button.pressChange else button.releaseChange))
+            overflowed.set(true)
     }
 
     /** The session's time source, in nanoseconds. Tests replace it. */
@@ -187,7 +217,10 @@ class ProgramScope<out E> internal constructor(
     internal var now: Long = clock.asLong
         private set
 
-    /** Applies a change to [button], records it for dispatch, and passes it to buttons derived from it. */
+    /**
+     * Applies a change to [button], records it for dispatch, and passes it to buttons derived from
+     * it.
+     */
     internal fun change(button: Button, down: Boolean) {
         val press = button.apply(down) ?: return
         changes += button
@@ -265,7 +298,10 @@ class ProgramScope<out E> internal constructor(
         /** The session running on this thread, from INIT until STOP. */
         val current = ThreadLocal<ProgramScope<*>>()
 
-        /** Reported changes one update can hold, far more than a Driver Station sends between updates. */
+        /**
+         * Reported changes one update can hold, far more than a Driver Station sends between
+         * updates.
+         */
         const val POSTED_CAPACITY = 256
 
         /** How long STOP waits for background readers, well inside the SDK's 900 ms stop limit. */
@@ -291,12 +327,16 @@ class ProgramScope<out E> internal constructor(
     }
 }
 
-enum class SessionState { INIT, ACTIVE, STOPPED }
+enum class SessionState {
+    INIT,
+    ACTIVE,
+    STOPPED,
+}
 
 /**
- * Host-driven lifecycle. All access belongs to the thread that called [Program.initialize].
- * The host must call [stop] when it exits, including before START.
- * Callback failures stop the session and propagate, with cleanup failures attached as suppressed errors.
+ * Host-driven lifecycle. All access belongs to the thread that called [Program.initialize]. The
+ * host must call [stop] when it exits, including before START. Callback failures stop the session
+ * and propagate, with cleanup failures attached as suppressed errors.
  */
 class OpModeSession internal constructor(private val scope: ProgramScope<*>) {
     private var currentState = SessionState.INIT
@@ -305,8 +345,8 @@ class OpModeSession internal constructor(private val scope: ProgramScope<*>) {
     internal var chained: Program<*, *>? = null
 
     /**
-     * The program setup ended with, for the host to initialize after this session stops.
-     * Null until STOP, and null if the session stopped before START.
+     * The program setup ended with, for the host to initialize after this session stops. Null until
+     * STOP, and null if the session stopped before START.
      */
     val next: Program<*, *>?
         get() {
@@ -378,9 +418,9 @@ class OpModeSession internal constructor(private val scope: ProgramScope<*>) {
     }
 
     /**
-     * Stops dispatch and attempts every cleanup, even if one fails. Repeated STOP has no effect.
-     * A callback can stop its session; no later update callback runs in that dispatch.
-     * Cleanup cannot preempt or terminate the currently executing callback itself.
+     * Stops dispatch and attempts every cleanup, even if one fails. Repeated STOP has no effect. A
+     * callback can stop its session; no later update callback runs in that dispatch. Cleanup cannot
+     * preempt or terminate the currently executing callback itself.
      */
     fun stop() {
         scope.checkThread()

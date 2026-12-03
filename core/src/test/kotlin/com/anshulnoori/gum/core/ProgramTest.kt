@@ -14,16 +14,17 @@ class ProgramTest {
     fun `descriptor defers graph creation until INIT and creates a fresh graph each time`() {
         val events = mutableListOf<String>()
         val graphs = mutableListOf<Any>()
-        val program = teleop<Unit, Any>(
-            name = "Driver",
-            dependencies = {
-                events += "graph"
-                Any()
-            },
-        ) { graph ->
-            events += "setup"
-            graphs += graph
-        }
+        val program =
+            teleop<Unit, Any>(
+                name = "Driver",
+                dependencies = {
+                    events += "graph"
+                    Any()
+                },
+            ) { graph ->
+                events += "setup"
+                graphs += graph
+            }
 
         assertEquals(emptyList(), events)
         val first = program.initialize(Unit)
@@ -41,17 +42,26 @@ class ProgramTest {
     @Test
     fun `each INIT exposes that invocation's host environment to dependencies and setup`() {
         val seen = mutableListOf<String>()
-        val program = autonomous<String, String>(
-            name = "Score",
-            group = "Competition",
-            dependencies = { "graph for $environment" },
-        ) { graph -> seen += "$graph, setup in $environment" }
+        val program =
+            autonomous<String, String>(
+                name = "Score",
+                group = "Competition",
+                dependencies = { "graph for $environment" },
+            ) { graph ->
+                seen += "$graph, setup in $environment"
+            }
 
-        assertEquals(ProgramMetadata("Score", ProgramKind.AUTONOMOUS, "Competition", ""), program.metadata)
+        assertEquals(
+            ProgramMetadata("Score", ProgramKind.AUTONOMOUS, "Competition", ""),
+            program.metadata,
+        )
         program.initialize("first hub").stop()
         program.initialize("second hub").stop()
         assertEquals(
-            listOf("graph for first hub, setup in first hub", "graph for second hub, setup in second hub"),
+            listOf(
+                "graph for first hub, setup in first hub",
+                "graph for second hub, setup in second hub",
+            ),
             seen,
         )
     }
@@ -59,12 +69,14 @@ class ProgramTest {
     @Test
     fun `host gates active callbacks until START and STOP prevents further callbacks`() {
         val events = mutableListOf<String>()
-        val session = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-            initLoop { events += "init" }
-            onStart { events += "start" }
-            loop { events += "active" }
-            onStop { events += "stop" }
-        }.initialize(Unit)
+        val session =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                    initLoop { events += "init" }
+                    onStart { events += "start" }
+                    loop { events += "active" }
+                    onStop { events += "stop" }
+                }
+                .initialize(Unit)
 
         session.tick()
         assertEquals(listOf("init"), events)
@@ -87,11 +99,19 @@ class ProgramTest {
         val events = mutableListOf<String>()
         val firstFailure = IllegalStateException("second resource")
         val secondFailure = IllegalArgumentException("first resource")
-        val session = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-            onStop { events += "first"; throw secondFailure }
-            onStop { events += "second"; throw firstFailure }
-            onStop { events += "third" }
-        }.initialize(Unit)
+        val session =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                    onStop {
+                        events += "first"
+                        throw secondFailure
+                    }
+                    onStop {
+                        events += "second"
+                        throw firstFailure
+                    }
+                    onStop { events += "third" }
+                }
+                .initialize(Unit)
 
         val error = assertFailsWith<IllegalStateException> { session.stop() }
         assertSame(firstFailure, error)
@@ -107,11 +127,12 @@ class ProgramTest {
         val events = mutableListOf<String>()
         val original = IllegalArgumentException("setup")
         val cleanup = IllegalStateException("cleanup")
-        val program = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-            onStop { events += "release" }
-            onStop { throw cleanup }
-            throw original
-        }
+        val program =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                onStop { events += "release" }
+                onStop { throw cleanup }
+                throw original
+            }
 
         val error = assertFailsWith<IllegalArgumentException> { program.initialize(Unit) }
         assertSame(original, error)
@@ -123,12 +144,16 @@ class ProgramTest {
     fun `dependency factory can register cleanup before construction fails`() {
         val events = mutableListOf<String>()
         val original = IllegalStateException("missing hardware")
-        val program = teleop<Unit, Unit>("Driver", dependencies = {
-            onStop { events += "release acquired resource" }
-            throw original
-        }) {
-            events += "setup must not run"
-        }
+        val program =
+            teleop<Unit, Unit>(
+                "Driver",
+                dependencies = {
+                    onStop { events += "release acquired resource" }
+                    throw original
+                },
+            ) {
+                events += "setup must not run"
+            }
 
         assertSame(original, assertFailsWith<IllegalStateException> { program.initialize(Unit) })
         assertEquals(listOf("release acquired resource"), events)
@@ -140,19 +165,31 @@ class ProgramTest {
             val events = mutableListOf<String>()
             val original = IllegalArgumentException(phase)
             val fail: () -> Unit = { throw original }
-            val session = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-                onStop { events += "cleanup" }
-                when (phase) {
-                    "init" -> { initLoop(fail); initLoop { events += "unexpected" } }
-                    "start" -> { onStart(fail); onStart { events += "unexpected" } }
-                    "active" -> { loop(fail); loop { events += "unexpected" } }
-                }
-            }.initialize(Unit)
+            val session =
+                teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                        onStop { events += "cleanup" }
+                        when (phase) {
+                            "init" -> {
+                                initLoop(fail)
+                                initLoop { events += "unexpected" }
+                            }
+                            "start" -> {
+                                onStart(fail)
+                                onStart { events += "unexpected" }
+                            }
+                            "active" -> {
+                                loop(fail)
+                                loop { events += "unexpected" }
+                            }
+                        }
+                    }
+                    .initialize(Unit)
 
             if (phase == "active") session.start()
-            val error = assertFailsWith<IllegalArgumentException>(phase) {
-                if (phase == "start") session.start() else session.tick()
-            }
+            val error =
+                assertFailsWith<IllegalArgumentException>(phase) {
+                    if (phase == "start") session.start() else session.tick()
+                }
             assertSame(original, error)
             assertEquals(SessionState.STOPPED, session.state, phase)
             session.tick()
@@ -165,11 +202,16 @@ class ProgramTest {
     fun `STOP inside a callback prevents later callbacks in the same tick`() {
         val events = mutableListOf<String>()
         lateinit var session: OpModeSession
-        session = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-            loop { events += "first"; session.stop() }
-            loop { events += "unexpected" }
-            onStop { events += "stop" }
-        }.initialize(Unit)
+        session =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                    loop {
+                        events += "first"
+                        session.stop()
+                    }
+                    loop { events += "unexpected" }
+                    onStop { events += "stop" }
+                }
+                .initialize(Unit)
         session.start()
         session.tick()
         assertEquals(listOf("first", "stop"), events)
@@ -178,7 +220,8 @@ class ProgramTest {
     @Test
     fun `callback registration closes when setup returns including after STOP`() {
         lateinit var scope: ProgramScope<Unit>
-        val session = teleop<Unit, Unit>("Driver", dependencies = { Unit }) { scope = this }.initialize(Unit)
+        val session =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) { scope = this }.initialize(Unit)
         assertFailsWith<IllegalStateException> { scope.loop {} }
         session.stop()
         assertFailsWith<IllegalStateException> { scope.onStop {} }
@@ -189,12 +232,19 @@ class ProgramTest {
         val session = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {}.initialize(Unit)
         val worker = Executors.newSingleThreadExecutor()
         try {
-            for (action in listOf<() -> Unit>(
-                { session.start() }, { session.tick() }, { session.stop() }, { session.state },
-            )) {
-                val failure = worker.submit<Throwable?> {
-                    runCatching(action).exceptionOrNull()
-                }.get(5, TimeUnit.SECONDS)
+            for (action in
+                listOf<() -> Unit>(
+                    { session.start() },
+                    { session.tick() },
+                    { session.stop() },
+                    { session.state },
+                )) {
+                val failure =
+                    worker
+                        .submit<Throwable?> {
+                            runCatching(action).exceptionOrNull()
+                        }
+                        .get(5, TimeUnit.SECONDS)
                 assertIs<IllegalStateException>(failure)
             }
             assertEquals(SessionState.INIT, session.state)
@@ -208,10 +258,12 @@ class ProgramTest {
     fun `recursive tick fails and cleans up instead of nesting control updates`() {
         val events = mutableListOf<String>()
         lateinit var session: OpModeSession
-        session = teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
-            loop { session.tick() }
-            onStop { events += "stop" }
-        }.initialize(Unit)
+        session =
+            teleop<Unit, Unit>("Driver", dependencies = { Unit }) {
+                    loop { session.tick() }
+                    onStop { events += "stop" }
+                }
+                .initialize(Unit)
         session.start()
         assertFailsWith<IllegalStateException> { session.tick() }
         assertEquals(SessionState.STOPPED, session.state)
@@ -220,11 +272,12 @@ class ProgramTest {
 
     @Test
     fun `setup that ends with a program chains to it after a started session stops`() {
-        val teleOp = teleop<Unit, Unit>("TeleOp", dependencies = { Unit }) { }
-        val auto = autonomous<Unit, Unit>("Auto", dependencies = { Unit }) {
-            onStart { }
-            teleOp
-        }
+        val teleOp = teleop<Unit, Unit>("TeleOp", dependencies = { Unit }) {}
+        val auto =
+            autonomous<Unit, Unit>("Auto", dependencies = { Unit }) {
+                onStart {}
+                teleOp
+            }
 
         val run = auto.initialize(Unit)
         run.start()
@@ -236,7 +289,8 @@ class ProgramTest {
         stoppedInInit.stop()
         kotlin.test.assertNull(stoppedInInit.next, "a run stopped in INIT does not chain")
 
-        val plain = teleop<Unit, Unit>("Plain", dependencies = { Unit }) { onStart { } }.initialize(Unit)
+        val plain =
+            teleop<Unit, Unit>("Plain", dependencies = { Unit }) { onStart {} }.initialize(Unit)
         plain.start()
         plain.stop()
         kotlin.test.assertNull(plain.next, "a setup that ends with anything else does not chain")
@@ -245,12 +299,21 @@ class ProgramTest {
     @Test
     fun `debug makes a separate entry that runs the same program, and leaves the original alone`() {
         val runs = mutableListOf<String>()
-        val auto = autonomous<Unit, Unit>("Auto", group = "Red", description = "Two samples", dependencies = { runs += "graph" }) {
-            runs += "setup"
-        }
+        val auto =
+            autonomous<Unit, Unit>(
+                "Auto",
+                group = "Red",
+                description = "Two samples",
+                dependencies = { runs += "graph" },
+            ) {
+                runs += "setup"
+            }
         val debugAuto = debug(auto)
 
-        assertEquals(ProgramMetadata("Auto (Debug)", ProgramKind.AUTONOMOUS, "Red", "Two samples"), debugAuto.metadata)
+        assertEquals(
+            ProgramMetadata("Auto (Debug)", ProgramKind.AUTONOMOUS, "Red", "Two samples"),
+            debugAuto.metadata,
+        )
         assertEquals(true, debugAuto.debug)
         assertEquals(false, auto.debug)
         assertEquals("Auto", auto.name)

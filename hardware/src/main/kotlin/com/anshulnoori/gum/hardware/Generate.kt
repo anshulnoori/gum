@@ -7,26 +7,28 @@ import java.net.URLClassLoader
 import kotlin.system.exitProcess
 
 /**
- * Build-time entry point for the Gum Gradle plugin.
- * Arguments: compiled hardware classes, resource output directory, Java output directory,
- * Kotlin output directory, app namespace.
+ * Build-time entry point for the Gum Gradle plugin. Arguments: compiled hardware classes, resource
+ * output directory, Java output directory, Kotlin output directory, app namespace.
  *
- * Finds the one [RobotConfig] object, writes `xml/<name>.xml`, writes a Java hook that the
- * Robot Controller calls at app start to activate that configuration when its wiring is new, and
- * writes program builders typed to the `RobotGraph` in the config's package.
+ * Finds the one [RobotConfig] object, writes `xml/<name>.xml`, writes a Java hook that the Robot
+ * Controller calls at app start to activate that configuration when its wiring is new, and writes
+ * program builders typed to the `RobotGraph` in the config's package.
  */
 fun main(args: Array<String>) {
-    require(args.size == 5) { "Usage: Generate <classes> <resOut> <javaOut> <kotlinOut> <namespace>" }
-    val (classesDir, resOut, javaOut, kotlinOut, namespace) = args
-    val (config, xml) = try {
-        findConfig(File(classesDir)).let { it to it.toXml() }
-    } catch (error: IllegalArgumentException) {
-        System.err.println("Gum robot configuration: ${error.message}")
-        exitProcess(1)
-    } catch (error: IllegalStateException) {
-        System.err.println("Gum robot configuration: ${error.message}")
-        exitProcess(1)
+    require(args.size == 5) {
+        "Usage: Generate <classes> <resOut> <javaOut> <kotlinOut> <namespace>"
     }
+    val (classesDir, resOut, javaOut, kotlinOut, namespace) = args
+    val (config, xml) =
+        try {
+            findConfig(File(classesDir)).let { it to it.toXml() }
+        } catch (error: IllegalArgumentException) {
+            System.err.println("Gum robot configuration: ${error.message}")
+            exitProcess(1)
+        } catch (error: IllegalStateException) {
+            System.err.println("Gum robot configuration: ${error.message}")
+            exitProcess(1)
+        }
 
     File(resOut, "xml/${config.name}.xml").apply {
         parentFile.mkdirs()
@@ -45,17 +47,31 @@ fun main(args: Array<String>) {
 }
 
 private fun findConfig(classesDir: File): RobotConfig {
-    val loader = URLClassLoader(arrayOf(classesDir.toURI().toURL()), RobotConfig::class.java.classLoader)
-    val configs = classesDir.walk()
-        .filter { it.isFile && it.extension == "class" }
-        .map { it.relativeTo(classesDir).path.removeSuffix(".class").replace(File.separatorChar, '.') }
-        .map { Class.forName(it, false, loader) }
-        .filter { RobotConfig::class.java.isAssignableFrom(it) && it != RobotConfig::class.java }
-        .toList()
-    val config = configs.singleOrNull()
-        ?: error("Expected one RobotConfig object in the hardware sources, found ${configs.map { it.name }}")
-    val instance = runCatching { config.getField("INSTANCE") }.getOrNull()
-        ?: error("${config.name} must be a Kotlin object")
+    val loader =
+        URLClassLoader(arrayOf(classesDir.toURI().toURL()), RobotConfig::class.java.classLoader)
+    val configs =
+        classesDir
+            .walk()
+            .filter { it.isFile && it.extension == "class" }
+            .map {
+                it.relativeTo(classesDir)
+                    .path
+                    .removeSuffix(".class")
+                    .replace(File.separatorChar, '.')
+            }
+            .map { Class.forName(it, false, loader) }
+            .filter {
+                RobotConfig::class.java.isAssignableFrom(it) && it != RobotConfig::class.java
+            }
+            .toList()
+    val config =
+        configs.singleOrNull()
+            ?: error(
+                "Expected one RobotConfig object in the hardware sources, found ${configs.map { it.name }}"
+            )
+    val instance =
+        runCatching { config.getField("INSTANCE") }.getOrNull()
+            ?: error("${config.name} must be a Kotlin object")
     return try {
         instance.get(null) as RobotConfig
     } catch (error: ExceptionInInitializerError) {
@@ -70,7 +86,8 @@ private fun findConfig(classesDir: File): RobotConfig {
  * these live in TeamCode.
  */
 private fun programBuilders(pkg: String, config: String): String {
-    val builder = { kind: String, what: String -> """
+    val builder = { kind: String, what: String ->
+        """
         |/** $what whose setup receives a new [RobotGraph] at each INIT. */
         |fun $kind(
         |    name: String,
@@ -78,7 +95,9 @@ private fun programBuilders(pkg: String, config: String): String {
         |    description: String = "",
         |    setup: FtcScope.(robot: RobotGraph) -> Any?,
         |): FtcProgram = program(ProgramKind.${kind.uppercase()}, name, group, description, $config, { createGraph<GumChainGraph>() }, GumChainGraph::robot, setup)
-        |""".trimMargin() }
+        |"""
+            .trimMargin()
+    }
     return """
         |// Generated by the Gum Gradle plugin. Do not edit.
         |// Gum's KSP processor writes RobotGraph in this package.
@@ -97,14 +116,18 @@ private fun programBuilders(pkg: String, config: String): String {
         |    fun robot(): RobotGraph
         |}
         |
-        |""".trimMargin() + listOf(
-        builder("teleop", "A TeleOp"),
-        builder("autonomous", "An autonomous program"),
-        builder("utility", "A utility program"),
-    ).joinToString("\n")
+        |"""
+        .trimMargin() +
+        listOf(
+                builder("teleop", "A TeleOp"),
+                builder("autonomous", "An autonomous program"),
+                builder("utility", "A utility program"),
+            )
+            .joinToString("\n")
 }
 
-private fun activationHook(name: String, namespace: String, wiring: String) = """
+private fun activationHook(name: String, namespace: String, wiring: String) =
+    """
     |// Generated by the Gum Gradle plugin from the app's RobotConfig. Do not edit.
     |package com.anshulnoori.gum.generated;
     |
@@ -124,4 +147,5 @@ private fun activationHook(name: String, namespace: String, wiring: String) = ""
     |        RobotConfigActivation.activate(context, "$name", $namespace.R.xml.$name, "$wiring");
     |    }
     |}
-    |""".trimMargin()
+    |"""
+        .trimMargin()

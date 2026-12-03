@@ -17,13 +17,16 @@ class BackgroundTest {
         val reads = AtomicInteger()
         val firstRead = CountDownLatch(3)
         lateinit var latest: Latest<Int>
-        val session = teleop<Unit, Unit>("Vision", dependencies = { Unit }) {
-            latest = background(periodMillis = 1) {
-                synchronized(readThreads) { readThreads += Thread.currentThread() }
-                firstRead.countDown()
-                reads.incrementAndGet()
-            }
-        }.initialize(Unit)
+        val session =
+            teleop<Unit, Unit>("Vision", dependencies = { Unit }) {
+                    latest =
+                        background(periodMillis = 1) {
+                            synchronized(readThreads) { readThreads += Thread.currentThread() }
+                            firstRead.countDown()
+                            reads.incrementAndGet()
+                        }
+                }
+                .initialize(Unit)
         assertTrue(firstRead.await(2, TimeUnit.SECONDS), "reads start in INIT")
         // A read's result is stored after the read returns.
         eventually { (latest.value ?: 0) >= 3 }
@@ -40,10 +43,16 @@ class BackgroundTest {
     fun `a failed read stops the OpMode when the loop reads it`() {
         val failed = CountDownLatch(1)
         lateinit var latest: Latest<Int>
-        val session = teleop<Unit, Unit>("Sensor", dependencies = { Unit }) {
-            latest = background<Int> { failed.countDown(); error("I2C timeout") }
-            loop { latest.value }
-        }.initialize(Unit)
+        val session =
+            teleop<Unit, Unit>("Sensor", dependencies = { Unit }) {
+                    latest =
+                        background<Int> {
+                            failed.countDown()
+                            error("I2C timeout")
+                        }
+                    loop { latest.value }
+                }
+                .initialize(Unit)
         session.start()
         assertTrue(failed.await(2, TimeUnit.SECONDS))
         // The failure is recorded after the read throws.

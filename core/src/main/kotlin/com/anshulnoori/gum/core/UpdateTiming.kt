@@ -4,7 +4,10 @@ import java.util.function.LongSupplier
 
 /** One part of Gum's update, in the order it runs. */
 enum class UpdatePhase(val label: String) {
-    /** The host's work before the session's update, such as clearing the bulk cache and taking the newest gamepad packet. */
+    /**
+     * The host's work before the session's update, such as clearing the bulk cache and taking the
+     * newest gamepad packet.
+     */
     INPUT("Input"),
 
     /** Applying button changes and running their actions. */
@@ -13,7 +16,9 @@ enum class UpdatePhase(val label: String) {
     /** Ivy's `Scheduler.execute`: every running command. Only after START. */
     IVY("Ivy"),
 
-    /** Every subsystem's `beforeCommands`, automatic transitions, and `during`. Only after START. */
+    /**
+     * Every subsystem's `beforeCommands`, automatic transitions, and `during`. Only after START.
+     */
     SUBSYSTEMS("Subsystems"),
 
     /** The program's own `initLoop`, `onStart`, or `loop` callbacks. */
@@ -39,7 +44,8 @@ class UpdateTiming(
     private val clock: LongSupplier = LongSupplier(System::nanoTime),
 ) {
     /** One window's averages, in milliseconds. */
-    class Report internal constructor(
+    class Report
+    internal constructor(
         /** Updates the window holds. */
         val updates: Int,
         /** Average time from the start of one update to the start of the next. */
@@ -51,7 +57,8 @@ class UpdateTiming(
         val otherMillis: Double,
     ) {
         /** Updates per second. */
-        val hertz: Double get() = if (periodMillis > 0) 1000 / periodMillis else 0.0
+        val hertz: Double
+            get() = if (periodMillis > 0) 1000 / periodMillis else 0.0
 
         /** Average time per update in [phase]. */
         fun millis(phase: UpdatePhase): Double = phases[phase.ordinal]
@@ -70,7 +77,9 @@ class UpdateTiming(
     private var updateStart = NONE
     private var lastMark = NONE
 
-    /** Starts an update, which also ends the previous one; ends the window once it is long enough. */
+    /**
+     * Starts an update, which also ends the previous one; ends the window once it is long enough.
+     */
     fun begin() {
         val now = clock.asLong
         if (updateStart != NONE) {
@@ -83,13 +92,14 @@ class UpdateTiming(
             windowStart = now
         }
         if (updates > 0 && now - windowStart >= windowNanos) {
-            report = Report(
-                updates,
-                millis(periodNanos),
-                maxPeriodNanos / 1e6,
-                DoubleArray(phaseNanos.size) { millis(phaseNanos[it]) },
-                millis(otherNanos),
-            )
+            report =
+                Report(
+                    updates,
+                    millis(periodNanos),
+                    maxPeriodNanos / 1e6,
+                    DoubleArray(phaseNanos.size) { millis(phaseNanos[it]) },
+                    millis(otherNanos),
+                )
             phaseNanos.fill(0)
             otherNanos = 0
             periodNanos = 0
@@ -101,7 +111,9 @@ class UpdateTiming(
         lastMark = now
     }
 
-    /** Ends [phase]: the time since the previous phase ended, or since [begin], counts toward it. */
+    /**
+     * Ends [phase]: the time since the previous phase ended, or since [begin], counts toward it.
+     */
     fun end(phase: UpdatePhase) {
         if (lastMark == NONE) return
         val now = clock.asLong

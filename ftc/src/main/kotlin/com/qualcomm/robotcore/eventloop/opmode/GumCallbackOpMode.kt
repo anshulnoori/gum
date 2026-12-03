@@ -20,8 +20,8 @@ abstract class GumCallbackOpMode : LinearOpMode() {
     protected abstract fun onGamepadData(gamepad1: Gamepad, gamepad2: Gamepad)
 
     /**
-     * Clears STOP's interrupt so cleanup can run without it, and returns whether there was one.
-     * The SDK's STOP sets the stop flag and then interrupts this thread, so a loop that sees the flag
+     * Clears STOP's interrupt so cleanup can run without it, and returns whether there was one. The
+     * SDK's STOP sets the stop flag and then interrupts this thread, so a loop that sees the flag
      * can get here before the interrupt; this waits for it, up to [STOP_INTERRUPT_WAIT_NANOS].
      */
     protected fun clearStopInterrupt(): Boolean {
@@ -38,7 +38,9 @@ abstract class GumCallbackOpMode : LinearOpMode() {
     }
 
     private companion object {
-        /** Far longer than STOP takes between its two steps, and well inside its 900 ms stuck limit. */
+        /**
+         * Far longer than STOP takes between its two steps, and well inside its 900 ms stuck limit.
+         */
         const val STOP_INTERRUPT_WAIT_NANOS = 100_000_000L
     }
 }

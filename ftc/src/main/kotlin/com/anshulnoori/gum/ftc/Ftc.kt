@@ -1,5 +1,6 @@
 package com.anshulnoori.gum.ftc
 
+import android.content.Context
 import com.anshulnoori.gum.core.OpModeSession
 import com.anshulnoori.gum.core.Program
 import com.anshulnoori.gum.core.ProgramKind
@@ -12,29 +13,29 @@ import com.anshulnoori.gum.core.autonomous
 import com.anshulnoori.gum.core.teleop
 import com.anshulnoori.gum.core.utility
 import com.anshulnoori.gum.hardware.RobotConfig
-import com.qualcomm.hardware.lynx.LynxModule
-import android.content.Context
 import com.qualcomm.ftccommon.FtcEventLoop
+import com.qualcomm.hardware.lynx.LynxModule
 import com.qualcomm.robotcore.eventloop.opmode.GumCallbackOpMode
 import com.qualcomm.robotcore.eventloop.opmode.OpMode
-import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerNotifier
 import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerImpl
+import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerNotifier
 import com.qualcomm.robotcore.hardware.Gamepad
 import com.qualcomm.robotcore.hardware.HardwareMap
 import com.qualcomm.robotcore.hardware.VoltageSensor
-import org.firstinspires.ftc.robotcore.external.Telemetry
 import dev.frozenmilk.sinister.sdk.apphooks.OnCreateEventLoop
 import dev.frozenmilk.sinister.sdk.opmodes.OpModeScanner
 import dev.frozenmilk.sinister.sdk.opmodes.SinisterRegisteredOpModes
 import dev.frozenmilk.sinister.targeting.TeamCodeSearch
-import org.firstinspires.ftc.robotcore.internal.opmode.OpModeMeta
 import java.lang.reflect.Field
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Modifier
 import java.util.concurrent.locks.LockSupport
+import org.firstinspires.ftc.robotcore.external.Telemetry
+import org.firstinspires.ftc.robotcore.internal.opmode.OpModeMeta
 
 /** FTC objects for one OpMode session. */
-class FtcEnvironment internal constructor(
+class FtcEnvironment
+internal constructor(
     /** Devices declared in TeamCode's [RobotConfig]. */
     val hardware: Hardware,
     val hardwareMap: HardwareMap,
@@ -50,8 +51,11 @@ class FtcEnvironment internal constructor(
     @Volatile private var controller1: Controller? = null
     @Volatile private var controller2: Controller? = null
 
-    val gamepad1: Controller get() = controller1 ?: Controller(sdkGamepad1).also { controller1 = it }
-    val gamepad2: Controller get() = controller2 ?: Controller(sdkGamepad2).also { controller2 = it }
+    val gamepad1: Controller
+        get() = controller1 ?: Controller(sdkGamepad1).also { controller1 = it }
+
+    val gamepad2: Controller
+        get() = controller2 ?: Controller(sdkGamepad2).also { controller2 = it }
 
     internal fun report(data1: Gamepad, data2: Gamepad) {
         controller1?.report(data1)
@@ -65,13 +69,18 @@ class FtcEnvironment internal constructor(
 }
 
 typealias FtcProgram = Program<FtcEnvironment, *>
+
 typealias FtcScope = ProgramScope<FtcEnvironment>
 
 // Programs use these directly: `gamepad1.a.onPress { }`, `telemetry.addData(...)`.
-val FtcScope.gamepad1: Controller get() = environment.gamepad1
-val FtcScope.gamepad2: Controller get() = environment.gamepad2
-val FtcScope.telemetry: Telemetry get() = environment.telemetry
-val FtcScope.hardwareMap: HardwareMap get() = environment.hardwareMap
+val FtcScope.gamepad1: Controller
+    get() = environment.gamepad1
+val FtcScope.gamepad2: Controller
+    get() = environment.gamepad2
+val FtcScope.telemetry: Telemetry
+    get() = environment.telemetry
+val FtcScope.hardwareMap: HardwareMap
+    get() = environment.hardwareMap
 
 /**
  * Metro scope of one OpMode run. Gum creates a new robot graph at every INIT, so
@@ -80,16 +89,15 @@ val FtcScope.hardwareMap: HardwareMap get() = environment.hardwareMap
 abstract class OpModeScope private constructor()
 
 /**
- * Metro scope of one chain of programs, such as an autonomous and the TeleOp it chains to.
- * Every run belongs to a chain; a run started from the Driver Station starts a new one.
- * `@SingleIn(ChainScope::class)` values, such as a remembered pose, last for the whole chain.
- * They must not hold hardware: each run gets its devices again.
+ * Metro scope of one chain of programs, such as an autonomous and the TeleOp it chains to. Every
+ * run belongs to a chain; a run started from the Driver Station starts a new one.
+ * `@SingleIn(ChainScope::class)` values, such as a remembered pose, last for the whole chain. They
+ * must not hold hardware: each run gets its devices again.
  */
 abstract class ChainScope private constructor()
 
 /**
  * Supertype of TeamCode's per-run Metro graph, which lists every subsystem once:
- *
  * ```
  * @GraphExtension(OpModeScope::class)
  * interface RobotGraph : Robot {
@@ -103,7 +111,8 @@ abstract class ChainScope private constructor()
  */
 interface Robot {
     /** The main battery. */
-    val battery: VoltageSensor get() = hardware.battery
+    val battery: VoltageSensor
+        get() = hardware.battery
 }
 
 private val currentHardware = ThreadLocal<Hardware>()
@@ -113,14 +122,18 @@ private val currentHardware = ThreadLocal<Hardware>()
  * `hardware(RobotMap.intakeLeft)`. Subsystems use it for their constructor defaults.
  */
 val hardware: Hardware
-    get() = checkNotNull(currentHardware.get()) { "Use hardware while an OpMode runs, on the OpMode thread" }
+    get() =
+        checkNotNull(currentHardware.get()) {
+            "Use hardware while an OpMode runs, on the OpMode thread"
+        }
 
 /**
  * Called by the `teleop`, `autonomous`, and `utility` builders the Gum Gradle plugin generates.
  * Each INIT checks that the active configuration has every device [config] declares. A run that
  * starts from the Driver Station creates a new chain graph with [chain]; a chained run reuses its
  * predecessor's. [robot] then creates this run's graph inside the chain graph and reads every
- * accessor it declares, so each subsystem exists, and enters its initial state, at INIT; then [setup] runs.
+ * accessor it declares, so each subsystem exists, and enters its initial state, at INIT; then
+ * [setup] runs.
  */
 fun <C : Any, R : Robot> program(
     kind: ProgramKind,
@@ -146,16 +159,18 @@ fun <C : Any, R : Robot> program(
 }
 
 /**
- * Calls every accessor TeamCode's `RobotGraph` declares, such as `val intake: Intake`. Metro creates
- * a scoped value on first access, so this creates every subsystem now, not when code first uses it.
- * Only abstract methods are accessors: a `@Provides` function has a body, and calling it here would
- * build an unscoped extra instance. A subsystem accessor that returns a new instance each time,
- * because the subsystem lacks its scope, fails INIT; two instances would fight over one mechanism.
+ * Calls every accessor TeamCode's `RobotGraph` declares, such as `val intake: Intake`. Metro
+ * creates a scoped value on first access, so this creates every subsystem now, not when code first
+ * uses it. Only abstract methods are accessors: a `@Provides` function has a body, and calling it
+ * here would build an unscoped extra instance. A subsystem accessor that returns a new instance
+ * each time, because the subsystem lacks its scope, fails INIT; two instances would fight over one
+ * mechanism.
  */
 internal fun readAccessors(robot: Robot) {
-    val graphs = generateSequence<Class<*>>(robot.javaClass) { it.superclass }
-        .flatMap { it.interfaces.asSequence() }
-        .filter { Robot::class.java.isAssignableFrom(it) && it != Robot::class.java }
+    val graphs =
+        generateSequence<Class<*>>(robot.javaClass) { it.superclass }
+            .flatMap { it.interfaces.asSequence() }
+            .filter { Robot::class.java.isAssignableFrom(it) && it != Robot::class.java }
     for (method in graphs.flatMap { it.methods.asSequence() }.distinct()) {
         if (method.parameterTypes.isNotEmpty() || method.returnType == Void.TYPE) continue
         if (!Modifier.isAbstract(method.modifiers)) continue
@@ -177,8 +192,8 @@ internal fun readAccessors(robot: Robot) {
 }
 
 /**
- * Registers every public top-level Gum program in TeamCode, such as `val main = teleop("Main") { }`.
- * Sloth runs it when the Robot Controller app starts and again after each hot reload, which
+ * Registers every public top-level Gum program in TeamCode, such as `val main = teleop("Main") {
+ * }`. Sloth runs it when the Robot Controller app starts and again after each hot reload, which
  * replaces the previous registrations.
  */
 @Suppress("unused")
@@ -187,11 +202,14 @@ object GumProgramScanner : OpModeScanner() {
 
     override fun scan(loader: ClassLoader, cls: Class<*>, registrationHelper: RegistrationHelper) {
         for (field in cls.declaredFields) {
-            if (!Modifier.isStatic(field.modifiers) || !Program::class.java.isAssignableFrom(field.type)) continue
+            if (
+                !Modifier.isStatic(field.modifiers) ||
+                    !Program::class.java.isAssignableFrom(field.type)
+            )
+                continue
             if (!isPublic(cls, field)) continue
             field.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val program = field.get(null) as FtcProgram
+            @Suppress("UNCHECKED_CAST") val program = field.get(null) as FtcProgram
             registrationHelper.register(meta(program.metadata)) { GumOpMode(program) }
         }
     }
@@ -201,42 +219,43 @@ object GumProgramScanner : OpModeScanner() {
     private fun isPublic(cls: Class<*>, field: Field): Boolean {
         if (Modifier.isPublic(field.modifiers)) return true
         val getter = "get" + field.name.replaceFirstChar { it.uppercaseChar() }
-        return cls.declaredMethods.any { it.name == getter && it.parameterTypes.isEmpty() && Modifier.isPublic(it.modifiers) }
+        return cls.declaredMethods.any {
+            it.name == getter && it.parameterTypes.isEmpty() && Modifier.isPublic(it.modifiers)
+        }
     }
 }
 
-private fun meta(metadata: ProgramMetadata): OpModeMeta = OpModeMeta.Builder()
-    .setName(metadata.name)
-    .setGroup(metadata.group.ifEmpty { OpModeMeta.DefaultGroup })
-    .setFlavor(
-        when (metadata.kind) {
-            ProgramKind.TELEOP -> OpModeMeta.Flavor.TELEOP
-            ProgramKind.AUTONOMOUS -> OpModeMeta.Flavor.AUTONOMOUS
-            ProgramKind.UTILITY -> OpModeMeta.Flavor.UTILITY
-        },
-    )
-    .setDescription(metadata.description)
-    .setSource(OpModeMeta.Source.ANDROID_STUDIO)
-    .build()
+private fun meta(metadata: ProgramMetadata): OpModeMeta =
+    OpModeMeta.Builder()
+        .setName(metadata.name)
+        .setGroup(metadata.group.ifEmpty { OpModeMeta.DefaultGroup })
+        .setFlavor(
+            when (metadata.kind) {
+                ProgramKind.TELEOP -> OpModeMeta.Flavor.TELEOP
+                ProgramKind.AUTONOMOUS -> OpModeMeta.Flavor.AUTONOMOUS
+                ProgramKind.UTILITY -> OpModeMeta.Flavor.UTILITY
+            }
+        )
+        .setDescription(metadata.description)
+        .setSource(OpModeMeta.Source.ANDROID_STUDIO)
+        .build()
 
 /**
  * Puts the next program of a chain into INIT. The next program takes over the Driver Station entry
  * with its name, so the Driver Station shows its name and kind, until that run stops; then the
  * entry's original program returns. It waits in INIT for a separate START.
  *
- * The SDK stops a run in one of two orders. Driver Station STOP queues the SDK's stop OpMode and then
- * stops the run. `requestOpModeStop`, a `runOpMode` that returns, and app teardown stop the run and
- * then queue the stop OpMode, which replaces anything queued while the run stopped. Either way the
- * stop OpMode initializes next, so the next program is queued then.
+ * The SDK stops a run in one of two orders. Driver Station STOP queues the SDK's stop OpMode and
+ * then stops the run. `requestOpModeStop`, a `runOpMode` that returns, and app teardown stop the
+ * run and then queue the stop OpMode, which replaces anything queued while the run stopped. Either
+ * way the stop OpMode initializes next, so the next program is queued then.
  */
 @Suppress("unused")
 internal object Chain : OnCreateEventLoop, OpModeManagerNotifier.Notifications {
-    @Volatile
-    private var manager: OpModeManagerImpl? = null
+    @Volatile private var manager: OpModeManagerImpl? = null
 
     /** The program to initialize when the stop OpMode next initializes, with its chain graph. */
-    @Volatile
-    private var pending: Pair<FtcProgram, Any?>? = null
+    @Volatile private var pending: Pair<FtcProgram, Any?>? = null
 
     // Sloth calls this when the Robot Controller creates its event loop, including after a restart.
     override fun onCreateEventLoop(context: Context, ftcEventLoop: FtcEventLoop) {
@@ -262,7 +281,9 @@ internal object Chain : OnCreateEventLoop, OpModeManagerNotifier.Notifications {
 
     override fun onOpModePreStart(opMode: OpMode) {}
 
-    /** Puts [program] into INIT in the SDK. JVM tests, which have no Robot Controller, replace it. */
+    /**
+     * Puts [program] into INIT in the SDK. JVM tests, which have no Robot Controller, replace it.
+     */
     internal var initialize: (program: FtcProgram, chain: Any?) -> Unit = ::takeOverEntry
 
     private fun takeOverEntry(program: FtcProgram, chain: Any?) {
@@ -277,20 +298,21 @@ internal object Chain : OnCreateEventLoop, OpModeManagerNotifier.Notifications {
 
     private fun restore(name: String, original: FtcProgram?) {
         SinisterRegisteredOpModes.unregister(name)
-        if (original != null) SinisterRegisteredOpModes.register(meta(original.metadata)) { GumOpMode(original) }
+        if (original != null)
+            SinisterRegisteredOpModes.register(meta(original.metadata)) { GumOpMode(original) }
     }
 }
 
 /**
  * Runs one Gum session per SDK run, all on the SDK's OpMode thread, which matches the session's
  * single-thread contract: setup, then an update loop until START, START, then an update loop until
- * STOP, then cleanup. Updates run back to back, without the iterative OpMode's 1 ms sleep.
- * After cleanup, a program that set up a next program hands off to it through [Chain].
+ * STOP, then cleanup. Updates run back to back, without the iterative OpMode's 1 ms sleep. After
+ * cleanup, a program that set up a next program hands off to it through [Chain].
  *
- * Gum owns bulk reads: every hub uses manual caching, cleared once before each update.
- * After each update, Gum sends that update's telemetry to the Driver Station and Panels, and
- * about four times a second to the robot log ([LoggedTelemetry]).
- * For a program made with `debug`, Gum times every phase of each update and shows [Diagnostics] first.
+ * Gum owns bulk reads: every hub uses manual caching, cleared once before each update. After each
+ * update, Gum sends that update's telemetry to the Driver Station and Panels, and about four times
+ * a second to the robot log ([LoggedTelemetry]). For a program made with `debug`, Gum times every
+ * phase of each update and shows [Diagnostics] first.
  */
 internal class GumOpMode(
     val program: FtcProgram,
@@ -302,7 +324,9 @@ internal class GumOpMode(
     val chained = chain != null
     @Volatile private var environment: FtcEnvironment? = null
 
-    /** What this run leaves for [Chain] once it has finished: the next program and the chain graph. */
+    /**
+     * What this run leaves for [Chain] once it has finished: the next program and the chain graph.
+     */
     class Handoff(val next: FtcProgram?, val chain: Any?)
 
     @Volatile private var handoff: Handoff? = null
@@ -335,7 +359,14 @@ internal class GumOpMode(
             if (!isStopRequested) {
                 update(hubs, reconnect, logged, environment, diagnostics, session::start)
                 // opModeIsActive() also yields the thread on every call.
-                while (isStarted && !isStopRequested) update(hubs, reconnect, logged, environment, diagnostics, session::tick)
+                while (isStarted && !isStopRequested) update(
+                    hubs,
+                    reconnect,
+                    logged,
+                    environment,
+                    diagnostics,
+                    session::tick,
+                )
             }
             ended = true
         } finally {
@@ -348,8 +379,7 @@ internal class GumOpMode(
                 session?.stop()
                 telemetry.update()
                 // A run that failed does not chain.
-                @Suppress("UNCHECKED_CAST")
-                if (ended) next = session?.next as FtcProgram?
+                @Suppress("UNCHECKED_CAST") if (ended) next = session?.next as FtcProgram?
             } finally {
                 currentHardware.remove()
                 handoff = Handoff(next, environment?.chain)
@@ -406,7 +436,11 @@ internal class GumOpMode(
  * The SDK has no event for this; [LynxModule.isNotResponding] is a field read, so checking it each
  * update costs nothing. A reset short enough that no command times out is not noticed.
  */
-private class HubReconnect(private val hubs: List<LynxModule>, private val hardware: Hardware, private val session: OpModeSession) {
+private class HubReconnect(
+    private val hubs: List<LynxModule>,
+    private val hardware: Hardware,
+    private val session: OpModeSession,
+) {
     private val lost = BooleanArray(hubs.size)
 
     fun check() {

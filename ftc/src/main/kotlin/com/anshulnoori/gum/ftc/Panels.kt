@@ -8,12 +8,13 @@ import org.firstinspires.ftc.robotcore.external.Func
 import org.firstinspires.ftc.robotcore.external.Telemetry
 
 /**
- * The Panels field for the running program: `field.moveCursor(x, y); field.circle(9.0)`.
- * Gum sends it to Panels after every update, then clears it, so draw it again each update.
- * Panels transmits only when `shouldUpdateCanvas` is true at that send. Drawing only when the flag
- * is true can miss a transmission, because the flag can turn true between the check and the send.
+ * The Panels field for the running program: `field.moveCursor(x, y); field.circle(9.0)`. Gum sends
+ * it to Panels after every update, then clears it, so draw it again each update. Panels transmits
+ * only when `shouldUpdateCanvas` is true at that send. Drawing only when the flag is true can miss
+ * a transmission, because the flag can turn true between the check and the send.
  */
-val FtcScope.field: FieldManager get() = PanelsField.field
+val FtcScope.field: FieldManager
+    get() = PanelsField.field
 
 /**
  * The SDK's telemetry, also shown in Panels. Each line goes to both; the SDK's items, lines, and
@@ -45,7 +46,11 @@ internal class PanelsMirroredTelemetry(private val sdk: Telemetry) : Telemetry b
         return sdk.addData(caption, valueProducer)
     }
 
-    override fun <T : Any?> addData(caption: String, format: String, valueProducer: Func<T>): Telemetry.Item? {
+    override fun <T : Any?> addData(
+        caption: String,
+        format: String,
+        valueProducer: Func<T>,
+    ): Telemetry.Item? {
         if (live) panels.addData(caption, format, valueProducer.value())
         return sdk.addData(caption, format, valueProducer)
     }
@@ -77,7 +82,8 @@ internal class PanelsMirroredTelemetry(private val sdk: Telemetry) : Telemetry b
 }
 
 /** Whether Panels will transmit telemetry lines added from now until this update's send. */
-internal fun panelsLive(): Boolean = Panels.clientsCount > 0 && PanelsTelemetry.telemetry.shouldUpdateLines
+internal fun panelsLive(): Boolean =
+    Panels.clientsCount > 0 && PanelsTelemetry.telemetry.shouldUpdateLines
 
 /**
  * Sends this update's telemetry lines and field drawing to Panels, then clears both. Panels limits
@@ -101,8 +107,10 @@ internal fun sendToPanels() {
 
 internal class InstalledPanels : PanelsHooks {
     override fun mirror(telemetry: Telemetry): Telemetry = PanelsMirroredTelemetry(telemetry)
+
     override fun beforeUpdate(telemetry: Telemetry) {
         (telemetry as PanelsMirroredTelemetry).live = panelsLive()
     }
+
     override fun send() = sendToPanels()
 }

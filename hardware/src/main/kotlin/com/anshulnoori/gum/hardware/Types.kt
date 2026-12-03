@@ -6,16 +6,27 @@ package com.anshulnoori.gum.hardware
  */
 object Role {
     class Motor private constructor()
+
     class Servo private constructor()
+
     class CrServo private constructor()
+
     class Digital private constructor()
+
     class Analog private constructor()
+
     class Imu private constructor()
+
     class Pinpoint private constructor()
+
     class Otos private constructor()
+
     class ColorSensorV3 private constructor()
+
     class Distance2m private constructor()
+
     class Limelight private constructor()
+
     class Webcam private constructor()
 }
 

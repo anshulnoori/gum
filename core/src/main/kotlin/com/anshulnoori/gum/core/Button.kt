@@ -8,13 +8,13 @@ import com.pedropathing.ivy.Command
  * A host reports changes with [post] from one input thread, such as the SDK's gamepad callback;
  * `Button { condition }` instead checks a condition at the start of each update, for inputs that
  * have no events, such as a sensor threshold. Either way, the session applies changes on its own
- * thread at the start of the next update, in arrival order, so a tap between updates still
- * presses and releases.
+ * thread at the start of the next update, in arrival order, so a tap between updates still presses
+ * and releases.
  *
- * [isDown], [wasPressed], and [wasReleased] describe the latest update, in INIT and after START,
- * so INIT code can poll them. [onPress] and [onRelease] actions run only after START, before
- * commands advance; a command they schedule starts in the same update.
- * A button already down when it is created, or held through START, presses only after a release.
+ * [isDown], [wasPressed], and [wasReleased] describe the latest update, in INIT and after START, so
+ * INIT code can poll them. [onPress] and [onRelease] actions run only after START, before commands
+ * advance; a command they schedule starts in the same update. A button already down when it is
+ * created, or held through START, presses only after a release.
  *
  * Create a button while an OpMode runs, on its thread; it joins that session.
  *
@@ -34,9 +34,10 @@ class Button private constructor(private val read: (() -> Boolean)?, down: Boole
 
     private val pressActions = mutableListOf<() -> Unit>()
     private val releaseActions = mutableListOf<() -> Unit>()
-    private val session: ProgramScope<*> = checkNotNull(ProgramScope.current.get()) {
-        "Create buttons while an OpMode runs, on the OpMode thread"
-    }
+    private val session: ProgramScope<*> =
+        checkNotNull(ProgramScope.current.get()) {
+            "Create buttons while an OpMode runs, on the OpMode thread"
+        }
 
     /** Down after the latest update. */
     var isDown: Boolean = down
@@ -69,7 +70,9 @@ class Button private constructor(private val read: (() -> Boolean)?, down: Boole
     internal val pressChange = Change(this, true)
     internal val releaseChange = Change(this, false)
 
-    /** The latest state reported with [post], for catching up after the session's buffer was full. */
+    /**
+     * The latest state reported with [post], for catching up after the session's buffer was full.
+     */
     @Volatile internal var reported: Boolean = down
 
     internal fun catchUp() {
@@ -114,14 +117,16 @@ class Button private constructor(private val read: (() -> Boolean)?, down: Boole
     }
 
     /** Down while this button and [other] are both down. */
-    infix fun and(other: Button): Button = derive(isDown && other.isDown, this, other) {
-        it.set(isDown && other.isDown)
-    }
+    infix fun and(other: Button): Button =
+        derive(isDown && other.isDown, this, other) {
+            it.set(isDown && other.isDown)
+        }
 
     /** Down while this button or [other] is down. */
-    infix fun or(other: Button): Button = derive(isDown || other.isDown, this, other) {
-        it.set(isDown || other.isDown)
-    }
+    infix fun or(other: Button): Button =
+        derive(isDown || other.isDown, this, other) {
+            it.set(isDown || other.isDown)
+        }
 
     /** Down while this button is up: `(!gamepad1.a).onPress { }` runs when A is released. */
     operator fun not(): Button = derive(!isDown, this) { it.set(!isDown) }
@@ -136,16 +141,17 @@ class Button private constructor(private val read: (() -> Boolean)?, down: Boole
         val press = nanos(pressSeconds)
         val release = nanos(releaseSeconds)
         return derive(isDown, this) {
-            val wait = if (isDown) press else release
-            when {
-                isDown == it.isDown -> it.timing = false
-                wait == 0L -> it.set(isDown)
-                else -> {
-                    it.due = session.now + wait
-                    it.timing = true
+                val wait = if (isDown) press else release
+                when {
+                    isDown == it.isDown -> it.timing = false
+                    wait == 0L -> it.set(isDown)
+                    else -> {
+                        it.due = session.now + wait
+                        it.timing = true
+                    }
                 }
             }
-        }.also { it.timeout = { it.set(isDown) } }
+            .also { it.timeout = { it.set(isDown) } }
     }
 
     /**
@@ -179,11 +185,13 @@ class Button private constructor(private val read: (() -> Boolean)?, down: Boole
 
     /**
      * Flips between down and up at each press of this button, starting [down]. For a latched
-     * setting such as slow mode: `val slow = gamepad1.leftBumper.toggled()`, then read `slow.isDown`.
+     * setting such as slow mode: `val slow = gamepad1.leftBumper.toggled()`, then read
+     * `slow.isDown`.
      */
-    fun toggled(down: Boolean = false): Button = derive(down, this) {
-        if (isDown) it.set(!it.isDown)
-    }
+    fun toggled(down: Boolean = false): Button =
+        derive(down, this) {
+            if (isDown) it.set(!it.isDown)
+        }
 
     // Derived buttons: each source change calls the derived button's react, on the session thread.
     private var react: (() -> Unit)? = null

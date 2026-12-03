@@ -4,8 +4,10 @@ plugins {
 }
 
 group = "com.anshulnoori.gum"
+
 // Keep in step with the library version in ../build.gradle.kts.
 version = "0.1.0-SNAPSHOT"
+
 description = "Gum's Gradle plugin, which generates an FTC robot configuration from Kotlin."
 
 java {
@@ -21,18 +23,20 @@ dependencies {
 }
 
 // The plugin resolves Gum's hardware module at its own version, which this resource carries.
-val versionResource = tasks.register("gumVersionResource") {
-    val text = version.toString()
-    val directory = layout.buildDirectory.dir("generated/gum-version")
-    inputs.property("version", text)
-    outputs.dir(directory)
-    doLast {
-        directory.get().file("com/anshulnoori/gum/gradle/gum-version.txt").asFile.apply {
-            parentFile.mkdirs()
-            writeText(text)
+val versionResource =
+    tasks.register("gumVersionResource") {
+        val text = version.toString()
+        val directory = layout.buildDirectory.dir("generated/gum-version")
+        inputs.property("version", text)
+        outputs.dir(directory)
+        doLast {
+            directory.get().file("com/anshulnoori/gum/gradle/gum-version.txt").asFile.apply {
+                parentFile.mkdirs()
+                writeText(text)
+            }
         }
     }
-}
+
 sourceSets.main { resources.srcDir(versionResource) }
 
 gradlePlugin {
@@ -46,7 +50,8 @@ gradlePlugin {
     }
 }
 
-// java-gradle-plugin publishes the plugin as com.anshulnoori.gum:gum-gradle-plugin and a marker that
+// java-gradle-plugin publishes the plugin as com.anshulnoori.gum:gum-gradle-plugin and a marker
+// that
 // resolves the plugin ID; see ../docs/publishing.md. The POM matches the library modules'.
 publishing {
     publications.withType<MavenPublication>().configureEach {

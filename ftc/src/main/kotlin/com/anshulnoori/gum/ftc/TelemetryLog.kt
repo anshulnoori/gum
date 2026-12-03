@@ -7,11 +7,11 @@ import org.firstinspires.ftc.robotcore.external.Telemetry
 /**
  * The program's telemetry, also written to the robot log about four times a second, so it can be
  * read after a run without a Driver Station or Panels: `adb logcat -s GumTelemetry`, or the
- * program's match log in /sdcard/FIRST/matchlogs. Each entry is one line of `caption: value`
- * pairs separated by ` | `, after the program's name.
+ * program's match log in /sdcard/FIRST/matchlogs. Each entry is one line of `caption: value` pairs
+ * separated by ` | `, after the program's name.
  *
- * Only updates that will be logged format their values; the others pass straight to [sdk].
- * Items added through a [Telemetry.Line] are not logged.
+ * Only updates that will be logged format their values; the others pass straight to [sdk]. Items
+ * added through a [Telemetry.Line] are not logged.
  */
 internal class LoggedTelemetry(val sdk: Telemetry, private val program: String) : Telemetry by sdk {
     private val entry = StringBuilder()
@@ -54,7 +54,11 @@ internal class LoggedTelemetry(val sdk: Telemetry, private val program: String) 
         return sdk.addData(caption, valueProducer)
     }
 
-    override fun <T : Any?> addData(caption: String, format: String, valueProducer: Func<T>): Telemetry.Item? {
+    override fun <T : Any?> addData(
+        caption: String,
+        format: String,
+        valueProducer: Func<T>,
+    ): Telemetry.Item? {
         if (live) record(caption, String.format(format, valueProducer.value()))
         return sdk.addData(caption, format, valueProducer)
     }

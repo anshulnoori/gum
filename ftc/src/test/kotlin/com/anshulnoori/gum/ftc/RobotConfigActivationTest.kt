@@ -9,10 +9,13 @@ class RobotConfigActivationTest {
     // The form the SDK saves the active configuration in, in the Robot Controller's preferences.
     private fun saved(json: String): RobotConfigFile = RobotConfigFile.fromString(null, json)
 
-    private val generated = saved("""{"name":"apex","resourceId":2131886080,"location":"RESOURCE"}""")
-    private val renumbered = saved("""{"name":"apex","resourceId":2131886079,"location":"RESOURCE"}""")
+    private val generated =
+        saved("""{"name":"apex","resourceId":2131886080,"location":"RESOURCE"}""")
+    private val renumbered =
+        saved("""{"name":"apex","resourceId":2131886079,"location":"RESOURCE"}""")
     private val teamChoice = saved("""{"name":"sjsjs","resourceId":0,"location":"LOCAL_STORAGE"}""")
-    private val teamFileNamedApex = saved("""{"name":"apex","resourceId":0,"location":"LOCAL_STORAGE"}""")
+    private val teamFileNamedApex =
+        saved("""{"name":"apex","resourceId":0,"location":"LOCAL_STORAGE"}""")
 
     private fun activates(active: RobotConfigFile, wiringChanged: Boolean) =
         RobotConfigActivation.shouldActivate(active, "apex", 2131886080, wiringChanged)

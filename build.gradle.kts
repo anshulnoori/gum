@@ -8,7 +8,8 @@ subprojects {
     group = "com.anshulnoori.gum"
     version = "0.1.0-SNAPSHOT"
 
-    // Each module publishes as com.anshulnoori.gum:<module name>, with a sources jar; see docs/publishing.md.
+    // Each module publishes as com.anshulnoori.gum:<module name>, with a sources jar; see
+    // docs/publishing.md.
     apply(plugin = "maven-publish")
     val publishing = extensions.getByType<PublishingExtension>()
 
@@ -22,7 +23,9 @@ subprojects {
         }
         // AGP creates the release component after the module's build script runs.
         afterEvaluate {
-            publishing.publications.register<MavenPublication>("maven") { from(components["release"]) }
+            publishing.publications.register<MavenPublication>("maven") {
+                from(components["release"])
+            }
         }
     }
 

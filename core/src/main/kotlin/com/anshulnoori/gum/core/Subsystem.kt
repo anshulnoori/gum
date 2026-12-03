@@ -22,10 +22,9 @@ import ru.nsk.kstatemachine.transition.onTriggered
 import ru.nsk.kstatemachine.transition.targetState
 
 /**
- * A mechanism, made of one or more [Region]s that are each in one state at a time, all at once.
- * An intake arm has an arm region (raised, lowered) and a roller region (spinning, stopped), so
- * it can be raised and spinning, raised and stopped, and so on:
- *
+ * A mechanism, made of one or more [Region]s that are each in one state at a time, all at once. An
+ * intake arm has an arm region (raised, lowered) and a roller region (spinning, stopped), so it can
+ * be raised and spinning, raised and stopped, and so on:
  * ```
  * val arm = region(Arm.LOWERED) { onEntry { servo.position = it.position } }
  * val roller = region(Roller.STOPPED) {
@@ -38,9 +37,8 @@ import ru.nsk.kstatemachine.transition.targetState
  * Each region is its own Ivy requirement, so a command for the arm and one for the roller run at
  * the same time; a command that uses both, such as an Ivy group of one command for each, requires
  * both. Named commands built with [request] and [hold] are the subsystem's whole API; a command
- * that waits for a state uses Ivy's `waitUntil { arm.isIn(Arm.RAISED) }`.
- * A state can sit inside a parent state ([Nested]); a region can remember the last child of each
- * parent ([History]).
+ * that waits for a state uses Ivy's `waitUntil { arm.isIn(Arm.RAISED) }`. A state can sit inside a
+ * parent state ([Nested]); a region can remember the last child of each parent ([History]).
  *
  * The subsystem is one KStateMachine machine whose regions are the children of its parallel root.
  * Gum builds it; every region enters its initial state at INIT, once setup has run, or on the
@@ -55,8 +53,9 @@ import ru.nsk.kstatemachine.transition.targetState
 abstract class Subsystem {
     init {
         checkNotNull(ProgramScope.current.get()) {
-            "Create ${javaClass.simpleName} while an OpMode runs, on the OpMode thread"
-        }.register(this)
+                "Create ${javaClass.simpleName} while an OpMode runs, on the OpMode thread"
+            }
+            .register(this)
     }
 
     private val regions = ArrayList<Region<*>>()
@@ -69,8 +68,8 @@ abstract class Subsystem {
 
     /**
      * Runs at STOP, before every region returns to its initial state, for what a mechanism must do
-     * when the run ends whatever state it is in, such as stopping a drivetrain that a library drives.
-     * Does nothing unless overridden.
+     * when the run ends whatever state it is in, such as stopping a drivetrain that a library
+     * drives. Does nothing unless overridden.
      */
     protected open fun onStop() {}
 
@@ -102,8 +101,8 @@ abstract class Subsystem {
      * [effect] only, without re-entering, if [guard] allows it.
      *
      * [effect] runs when the transition is taken, before any `onExit` and `onEntry`, to set data
-     * the state uses: `request(State.SPINNING, effect = { targetRpm = rpm })`. A trailing lambda
-     * is the [guard], which must return a Boolean, so an effect cannot be mistaken for one.
+     * the state uses: `request(State.SPINNING, effect = { targetRpm = rpm })`. A trailing lambda is
+     * the [guard], which must return a Boolean, so an effect cannot be mistaken for one.
      */
     protected fun <S : Enum<S>> Region<S>.request(
         state: S,
@@ -123,9 +122,10 @@ abstract class Subsystem {
     /**
      * A command that transitions this region to [state] like [request] and keeps running until it
      * is cancelled or interrupted, then returns the region to its initial state if it is still in
-     * [state]. It also ends, leaving the state alone, when the region leaves [state] by an automatic
-     * transition, or when [from] or [guard] refuses the request. A hold set to
-     * `InterruptedBehavior.SUSPEND` keeps its place instead, and takes [state] back when Ivy resumes it.
+     * [state]. It also ends, leaving the state alone, when the region leaves [state] by an
+     * automatic transition, or when [from] or [guard] refuses the request. A hold set to
+     * `InterruptedBehavior.SUSPEND` keeps its place instead, and takes [state] back when Ivy
+     * resumes it.
      */
     protected fun <S : Enum<S>> Region<S>.hold(
         state: S,
@@ -152,13 +152,19 @@ abstract class Subsystem {
 
     // The machine exists before it starts, so a request that an initial state's onEntry makes
     // reaches the machine instead of building another one.
-    private fun machine(): StateMachine = machine ?: build().also {
-        machine = it
-        it.startBlocking()
-    }
+    private fun machine(): StateMachine =
+        machine
+            ?: build().also {
+                machine = it
+                it.startBlocking()
+            }
 
     private fun build(): StateMachine {
-        return createStdLibStateMachine(javaClass.simpleName, childMode = ChildMode.PARALLEL, start = false) {
+        return createStdLibStateMachine(
+            javaClass.simpleName,
+            childMode = ChildMode.PARALLEL,
+            start = false,
+        ) {
             for (region in regions) region.build(addState(DefaultState(region.key)))
         }
     }
@@ -219,7 +225,8 @@ abstract class Subsystem {
  * One part of a [Subsystem] that is in one state of [S] at a time, alongside the subsystem's other
  * regions. It is the Ivy requirement for its commands. Build one with `Subsystem.region`.
  */
-class Region<S : Enum<S>> internal constructor(
+class Region<S : Enum<S>>
+internal constructor(
     private val owner: Subsystem,
     private val initial: S,
     private val history: History,
@@ -259,7 +266,8 @@ class Region<S : Enum<S>> internal constructor(
     // history state.
     private val targets = HashMap<S, IState>()
 
-    // For deep history, the innermost state the region was last in under each parent. KStateMachine's
+    // For deep history, the innermost state the region was last in under each parent.
+    // KStateMachine's
     // deep history misses a move between two grandchildren, because their parent does not change.
     private val lastInside = HashMap<S, S>()
 
@@ -289,38 +297,54 @@ class Region<S : Enum<S>> internal constructor(
                     entryAction(state)
                 }
                 node.onExit { exitAction(state) }
-                targets[state] = if (state in children) {
-                    add(node, state)
-                    if (history == History.SHALLOW) node.historyState(historyType = HistoryType.SHALLOW) else node
-                } else {
-                    node
-                }
+                targets[state] =
+                    if (state in children) {
+                        add(node, state)
+                        if (history == History.SHALLOW)
+                            node.historyState(historyType = HistoryType.SHALLOW)
+                        else node
+                    } else {
+                        node
+                    }
             }
         }
         add(region, null)
         // Requests, automatic transitions, and STOP all send Go. The event reaches every region of
         // the subsystem; only its own takes it, and only when `from` and `guard` allow it.
-        region.transitionConditionally<Go> {
-            direction = {
-                val go = event
-                @Suppress("UNCHECKED_CAST")
-                if (go.region !== this@Region || !allows(go.from as Set<S>?, go.guard)) noTransition()
-                else targetState(target(go.to as S, go.direct))
+        region
+            .transitionConditionally<Go> {
+                direction = {
+                    val go = event
+                    @Suppress("UNCHECKED_CAST")
+                    if (go.region !== this@Region || !allows(go.from as Set<S>?, go.guard))
+                        noTransition()
+                    else targetState(target(go.to as S, go.direct))
+                }
             }
-        }.onTriggered { it.event.effect() }
+            .onTriggered { it.event.effect() }
     }
 
-    /** The node a transition to [to] enters; [direct] skips history, for returning to the initial state. */
-    private fun target(to: S, direct: Boolean): IState = when {
-        direct -> nodes.getValue(to)
-        history == History.DEEP -> nodes.getValue(lastInside[to] ?: to)
-        else -> targets.getValue(to)
-    }
+    /**
+     * The node a transition to [to] enters; [direct] skips history, for returning to the initial
+     * state.
+     */
+    private fun target(to: S, direct: Boolean): IState =
+        when {
+            direct -> nodes.getValue(to)
+            history == History.DEEP -> nodes.getValue(lastInside[to] ?: to)
+            else -> targets.getValue(to)
+        }
 
     private fun allows(from: Set<S>?, guard: (() -> Boolean)?): Boolean =
         (from == null || from.any(::isIn)) && guard?.invoke() != false
 
-    private fun go(to: S, from: Set<S>? = null, guard: (() -> Boolean)? = null, effect: () -> Unit = {}, direct: Boolean = false) {
+    private fun go(
+        to: S,
+        from: Set<S>? = null,
+        guard: (() -> Boolean)? = null,
+        effect: () -> Unit = {},
+        direct: Boolean = false,
+    ) {
         owner.send(Go(this, to, from, guard, effect, direct))
     }
 
@@ -348,7 +372,8 @@ class Region<S : Enum<S>> internal constructor(
 
     /**
      * Runs `onEntry` again for every state the region is in, outermost first, with [state] set as a
-     * transition would set it. The subsystem holds requests made meanwhile until every region is done.
+     * transition would set it. The subsystem holds requests made meanwhile until every region is
+     * done.
      */
     internal fun reapply() {
         val leaf = state
@@ -365,21 +390,32 @@ class Region<S : Enum<S>> internal constructor(
 
     internal fun reset() = goInitial()
 
-    internal fun requestCommand(to: S, from: Set<S>?, guard: (() -> Boolean)?, effect: () -> Unit): Command =
-        Command.build()
-            .requiring(this)
-            .setStart { take(to, from, guard, effect) }
-            .setDone { true }
+    internal fun requestCommand(
+        to: S,
+        from: Set<S>?,
+        guard: (() -> Boolean)?,
+        effect: () -> Unit,
+    ): Command =
+        Command.build().requiring(this).setStart { take(to, from, guard, effect) }.setDone { true }
 
     // A hold that Ivy suspends keeps its place: Ivy resumes it later without starting it again, so
     // it takes its state back on its first update after the suspension. Ivy 1.1.1 can also run a
     // command it just suspended once more in the same update, which must not take the state back
-    // from the command that took over; a suspension therefore waits for the subsystem's next update.
-    internal fun holdCommand(to: S, from: Set<S>?, guard: (() -> Boolean)?, effect: () -> Unit): Command {
+    // from the command that took over; a suspension therefore waits for the subsystem's next
+    // update.
+    internal fun holdCommand(
+        to: S,
+        from: Set<S>?,
+        guard: (() -> Boolean)?,
+        effect: () -> Unit,
+    ): Command {
         var suspendedAt = NOT_SUSPENDED
         return Command.build()
             .requiring(this)
-            .setStart { suspendedAt = NOT_SUSPENDED; take(to, from, guard, effect) }
+            .setStart {
+                suspendedAt = NOT_SUSPENDED
+                take(to, from, guard, effect)
+            }
             .setExecute {
                 if (suspendedAt != NOT_SUSPENDED && owner.updates > suspendedAt) {
                     suspendedAt = NOT_SUSPENDED
@@ -417,7 +453,6 @@ class Region<S : Enum<S>> internal constructor(
 
 /**
  * A state enum whose states can sit inside a parent state, which must be declared before them:
- *
  * ```
  * enum class Arm(override val parent: Arm? = null) : Nested<Arm> {
  *     LOWERED, RAISED, RAISED_LOW(RAISED), RAISED_HIGH(RAISED)
@@ -451,7 +486,9 @@ class RegionBuilder<S : Enum<S>> internal constructor(private val region: Region
 
     // A second action of one kind would silently replace the first.
     private fun declare(action: String) {
-        check(declared.add(action)) { "${region.name}: $action is declared twice; put both in one $action { }" }
+        check(declared.add(action)) {
+            "${region.name}: $action is declared twice; put both in one $action { }"
+        }
     }
 
     /**
@@ -466,7 +503,8 @@ class RegionBuilder<S : Enum<S>> internal constructor(private val region: Region
 
     /**
      * Runs each time the region leaves a state, after the transition's effect and before the next
-     * state's `onEntry`, for cleanup that belongs to the state, such as stopping a timer it started.
+     * state's `onEntry`, for cleanup that belongs to the state, such as stopping a timer it
+     * started.
      */
     fun onExit(action: (state: S) -> Unit) {
         declare("onExit")
@@ -486,7 +524,8 @@ class RegionBuilder<S : Enum<S>> internal constructor(private val region: Region
      * Declares automatic transitions: `A to B whenever { condition } effect { … }`. Each update,
      * after commands, Gum takes the first declared transition whose source the region is in, whose
      * target it is not in, and whose condition is true, at most one per region per update.
-     * Conditions must only read, and can read other regions: Gum may evaluate any of them on any update.
+     * Conditions must only read, and can read other regions: Gum may evaluate any of them on any
+     * update.
      */
     fun automatic(block: AutomaticBuilder<S>.() -> Unit) {
         val transitions = AutomaticBuilder<S>().apply(block).transitions
@@ -500,7 +539,8 @@ class RegionBuilder<S : Enum<S>> internal constructor(private val region: Region
 }
 
 /** One automatic transition. A `null` [from] means any state other than [to]. */
-class AutomaticTransition<S : Enum<S>> internal constructor(internal val from: S?, internal val to: S) {
+class AutomaticTransition<S : Enum<S>>
+internal constructor(internal val from: S?, internal val to: S) {
     internal var condition: (() -> Boolean)? = null
     internal var effect: () -> Unit = {}
 }
@@ -514,16 +554,24 @@ class AutomaticBuilder<S : Enum<S>> internal constructor() {
     /** Every state, as the source of a transition. */
     val anyState = AnyState
 
-    /** A transition from this state, or any state inside it, to [target]; give it a condition with [whenever]. */
-    infix fun S.to(target: S): AutomaticTransition<S> = AutomaticTransition(this, target).also { transitions += it }
+    /**
+     * A transition from this state, or any state inside it, to [target]; give it a condition with
+     * [whenever].
+     */
+    infix fun S.to(target: S): AutomaticTransition<S> =
+        AutomaticTransition(this, target).also { transitions += it }
 
     /** A transition to [target] from any other state; give it a condition with [whenever]. */
-    infix fun AnyState.to(target: S): AutomaticTransition<S> = AutomaticTransition<S>(null, target).also { transitions += it }
+    infix fun AnyState.to(target: S): AutomaticTransition<S> =
+        AutomaticTransition<S>(null, target).also { transitions += it }
 
-    /** Gum takes this transition on an update when [condition] is true. [condition] must only read. */
-    infix fun AutomaticTransition<S>.whenever(condition: () -> Boolean): AutomaticTransition<S> = apply {
-        this.condition = condition
-    }
+    /**
+     * Gum takes this transition on an update when [condition] is true. [condition] must only read.
+     */
+    infix fun AutomaticTransition<S>.whenever(condition: () -> Boolean): AutomaticTransition<S> =
+        apply {
+            this.condition = condition
+        }
 
     /** Runs [effect] when Gum takes this transition, before any `onExit` and `onEntry`. */
     infix fun AutomaticTransition<S>.effect(effect: () -> Unit) {
