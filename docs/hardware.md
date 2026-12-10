@@ -86,6 +86,8 @@ Gum sends each motor's shaped power at the end of every update:
 3. The current budget: Gum reads each hub's total input current, so every motor, servo, and sensor counts, including motors a library such as Pedro writes directly. While the total is over the budget, the lowest priority still running slows, faster the further over; a higher priority only slows once every lower one has stopped. Under the budget, the highest priority comes back first, at half of full power per second. A motor out of the budget, such as a flywheel, is never slowed.
 4. Speed control: with `velocityGains` set, `motor.velocity = ticksPerSecond` holds that speed with `kS * sign(target) + kV * target + kP * (target - measured)`, compensated for voltage, reading the encoder from the update's bulk read. The motor's encoder cable must be plugged in. Without gains, `velocity` uses the hub's own speed control.
 
+`tuneVelocity(RobotMap.shooter)`, as a program's whole setup, finds kS and kV by itself and then holds a speed so kP can be tuned from the gamepad; see its KDoc.
+
 `Power.nominalVolts` and `Power.budgetAmps` can be changed live in Panels; a budget set there replaces RobotMap's until the app restarts. Gains on a `@Configurable` object can be tuned the same way. A telemetry line, "Gum power", shows the battery voltage, the total current, the budget, and each priority's scale, and Gum's telemetry log records it with the rest.
 
 The battery and the hub currents are read on background threads every 50 ms, because each read is its own hub transaction. Libraries that write motors they find by name in `hardware.map`, such as Pedro, bypass the policy.
