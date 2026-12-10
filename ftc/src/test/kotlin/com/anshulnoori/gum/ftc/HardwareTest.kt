@@ -17,8 +17,8 @@ import kotlin.test.assertSame
 class HardwareTest {
     private object Bot : RobotConfig("bot") {
         private val hub = controlHub()
-        val lift by hub.motor(0, GoBilda5202Series, cacheTolerance = 0.05)
-        val drive by hub.motor(1)
+        val lift by hub.motor(0, GoBilda5202Series, cacheTolerance = 0.05, policy = null)
+        val drive by hub.motor(1, policy = null)
         val claw by hub.servo(0, cacheTolerance = 0.02)
     }
 
@@ -77,9 +77,8 @@ class HardwareTest {
     }
 
     @Test
-    fun `devices without a tolerance get the SDK device and send every write`() {
+    fun `a motor without a tolerance or a policy sends every write`() {
         val drive = hardware(Bot.drive)
-        assertSame(devices["drive"], drive)
         drive.power = 0.5
         drive.power = 0.5
         assertEquals(listOf("drive.setPower(0.5)", "drive.setPower(0.5)"), sent)

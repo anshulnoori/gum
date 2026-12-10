@@ -19,8 +19,20 @@ import kotlin.reflect.KProperty
  *
  * This module runs on the build machine as well as the robot, so it must not reference the FTC SDK.
  */
-abstract class RobotConfig(val name: String) {
+abstract class RobotConfig(
+    val name: String,
+    /** The policy every motor gets unless its declaration names another; see [MotorPolicy]. */
+    val motorPolicy: MotorPolicy = MotorPolicy(),
+    /**
+     * The most current, in amps, the robot should draw, measured at the hubs; see [MotorPolicy].
+     * The FTC main fuse is 20 A.
+     */
+    val currentBudgetAmps: Double = 16.0,
+) {
     init {
+        require(currentBudgetAmps > 0.0) {
+            "A current budget of $currentBudgetAmps A must be above 0"
+        }
         require(NAME.matches(name)) {
             "Configuration name \"$name\" must use lowercase letters, digits, and underscores, starting with a letter"
         }
@@ -187,6 +199,7 @@ internal constructor(
         xmlTag: String,
         role: Class<R>,
         cacheTolerance: Double = 0.0,
+        policy: MotorPolicy? = null,
     ): DeviceSlot<R> {
         require(port in 0 until kind.count) {
             "$name has ${kind.label} ports 0 to ${kind.count - 1}, not $port"
@@ -196,11 +209,15 @@ internal constructor(
         }
         require(used.add(kind to port)) { "$name ${kind.label} port $port is declared twice" }
         return DeviceSlot { deviceName ->
-            Device(deviceName, this, xmlTag, """ port="$port"""", role, cacheTolerance)
+            Device(deviceName, this, xmlTag, """ port="$port"""", role, cacheTolerance, policy)
         }
     }
 
     internal fun register(device: Device<*>) = config.register(device)
+
+    /** The robot's default motor policy. */
+    internal val defaultPolicy: MotorPolicy
+        get() = config.motorPolicy
 
     internal enum class PortKind(val label: String, val count: Int) {
         MOTOR("motor", 4),
@@ -218,14 +235,17 @@ class Hub internal constructor(config: RobotConfig, name: String, address: Int) 
 
     /**
      * A motor. With a [cacheTolerance] above 0, a power within it of the last power sent is
-     * skipped; see [Device.cacheTolerance].
+     * skipped; see [Device.cacheTolerance]. Gum shapes every power written to it by [policy], by
+     * default the robot's [RobotConfig.motorPolicy]; see [MotorPolicy]. Null sends powers exactly
+     * as written.
      */
     fun motor(
         port: Int,
         type: MotorType = UnspecifiedMotor,
         cacheTolerance: Double = 0.0,
+        policy: MotorPolicy? = defaultPolicy,
     ): DeviceSlot<Role.Motor> =
-        slot(PortKind.MOTOR, port, type.xmlTag, Role.Motor::class.java, cacheTolerance)
+        slot(PortKind.MOTOR, port, type.xmlTag, Role.Motor::class.java, cacheTolerance, policy)
 
     /**
      * A servo. With a [cacheTolerance] above 0, a position within it of the last position sent is
@@ -336,6 +356,11 @@ internal constructor(
      * have 0.
      */
     val cacheTolerance: Double = 0.0,
+    /**
+     * How Gum shapes the powers written to a motor, or null to send them as written. Other devices
+     * have null.
+     */
+    val policy: MotorPolicy? = null,
 ) {
     internal fun xml() = "<$xmlTag name=\"$name\"$attributes />"
 

@@ -67,6 +67,29 @@ Only writes through `hardware(...)` are cached; a library that finds the device 
 Motor velocity and target position are not cached.
 A tolerance below 0 or not a number fails the build.
 
+## Motor power
+
+Every motor from `hardware(...)` is a `Motor`, shaped by a `MotorPolicy`. The robot's default policy compensates for battery voltage and counts toward the current budget at priority 0. RobotMap can change the default and the budget for the whole robot, and any motor can name its own policy, or `policy = null` to send powers exactly as written:
+
+```kotlin
+object RobotMap : RobotConfig("apex", motorPolicy = MotorPolicy(), currentBudgetAmps = 16.0) {
+    val intake by expansion.motor(2, GoBilda5202Series, policy = MotorPolicy(priority = 0))
+    val transfer by expansion.motor(0, GoBilda5202Series, policy = MotorPolicy(priority = 1))
+    val shooter by expansion.motor(3, GoBilda5202Series, policy = MotorPolicy(budgeted = false))
+}
+```
+
+Gum sends each motor's shaped power at the end of every update:
+
+1. Voltage compensation multiplies power by `Power.nominalVolts` (12 V) over the battery voltage, so a power gives the same speed on a tired battery, until it reaches full power.
+2. A ramp grows power by at most full power per `rampSeconds`. Less power, 0, and the start of a reversal are sent at once, so stopping never waits.
+3. The current budget: Gum reads each hub's total input current, so every motor, servo, and sensor counts, including motors a library such as Pedro writes directly. While the total is over the budget, the lowest priority still running slows, faster the further over; a higher priority only slows once every lower one has stopped. Under the budget, the highest priority comes back first, at half of full power per second. A motor out of the budget, such as a flywheel, is never slowed.
+4. Speed control: with `velocityGains` set, `motor.velocity = ticksPerSecond` holds that speed with `kS * sign(target) + kV * target + kP * (target - measured)`, compensated for voltage, reading the encoder from the update's bulk read. The motor's encoder cable must be plugged in. Without gains, `velocity` uses the hub's own speed control.
+
+`Power.nominalVolts` and `Power.budgetAmps` can be changed live in Panels; a budget set there replaces RobotMap's until the app restarts. Gains on a `@Configurable` object can be tuned the same way. A telemetry line, "Gum power", shows the battery voltage, the total current, the budget, and each priority's scale, and Gum's telemetry log records it with the rest.
+
+The battery and the hub currents are read on background threads every 50 ms, because each read is its own hub transaction. Libraries that write motors they find by name in `hardware.map`, such as Pedro, bypass the policy.
+
 ## Build
 
 Apply `com.anshulnoori.gum.hardware` to the FTC app module after `com.android.application`. It:

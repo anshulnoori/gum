@@ -2,6 +2,7 @@ package com.anshulnoori.gum.ftc
 
 import android.app.Activity
 import android.content.Context
+import com.anshulnoori.gum.core.background
 import com.anshulnoori.gum.hardware.Device
 import com.anshulnoori.gum.hardware.RobotConfig
 import com.anshulnoori.gum.hardware.Role
@@ -9,6 +10,7 @@ import com.qualcomm.ftccommon.configuration.RobotConfigFile
 import com.qualcomm.ftccommon.configuration.RobotConfigFileManager
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver
 import com.qualcomm.hardware.limelightvision.Limelight3A
+import com.qualcomm.hardware.lynx.LynxModule
 import com.qualcomm.hardware.rev.Rev2mDistanceSensor
 import com.qualcomm.hardware.rev.RevColorSensorV3
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS
@@ -29,6 +31,7 @@ import kotlin.math.abs
 import kotlin.math.sign
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit
 
 /**
  * Typed access to devices declared in a [RobotConfig], for one session.
@@ -42,8 +45,21 @@ internal constructor(
      */
     val map: HardwareMap
 ) {
+    /**
+     * A motor shaped by its [com.anshulnoori.gum.hardware.MotorPolicy]; one per device for the
+     * session. A motor declared with no policy is the SDK device, or its write cache.
+     */
     @JvmName("motor")
-    operator fun invoke(device: Device<Role.Motor>): DcMotorEx = cached(device, ::CachedMotor)
+    operator fun invoke(device: Device<Role.Motor>): Motor {
+        val motor: DcMotorEx = cached(device, ::CachedMotor)
+        val policy = device.policy ?: return motors.getOrPut(device) { RawMotor(motor) }
+        return motors.getOrPut(device) {
+            ShapedMotor(motor, policy).also {
+                shaped = true
+                power.add(it)
+            }
+        }
+    }
 
     @JvmName("servo")
     operator fun invoke(device: Device<Role.Servo>): Servo = cached(device, ::CachedServo)
@@ -88,10 +104,41 @@ internal constructor(
     private companion object {
         /** The Control Hub's name in every configuration Gum generates. */
         const val CONTROL_HUB = "Control Hub"
+        const val POWER_READ_MILLIS = 50L
     }
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> lookup(device: Device<*>): T = map.get(sdkType(device.role), device.name) as T
+
+    private val motors = HashMap<Device<*>, Motor>()
+    private var shaped = false
+
+    // Started with the first shaped motor, on the OpMode thread. Each hub reports its whole input
+    // current, so two reads cover every motor, servo, and sensor.
+    private val readings by lazy {
+        val battery = battery
+        val hubs = map.getAll(LynxModule::class.java)
+        background(periodMillis = POWER_READ_MILLIS) { battery.voltage } to
+            background(periodMillis = POWER_READ_MILLIS) {
+                hubs.sumOf { it.getCurrent(CurrentUnit.AMPS) }
+            }
+    }
+
+    private val power by lazy {
+        PowerControl({ readings.first.value }, { readings.second.value }, { declaredBudgetAmps })
+    }
+
+    /**
+     * Sends the shaped power of every motor that has a policy, and adds the power telemetry line.
+     * The host calls it after each update.
+     */
+    internal fun applyPower(telemetry: org.firstinspires.ftc.robotcore.external.Telemetry) {
+        if (!shaped) return
+        power.apply()
+        power.addTo(telemetry)
+    }
+
+    private var declaredBudgetAmps = RobotConfigDefaults.BUDGET_AMPS
 
     private val cachedDevices = HashMap<Device<*>, Any>()
     private val writeCaches = ArrayList<WriteCache>()
@@ -121,6 +168,7 @@ internal constructor(
      * naming every declared device the active configuration lacks.
      */
     internal fun requireDevices(config: RobotConfig) {
+        declaredBudgetAmps = config.currentBudgetAmps
         val installed = RobotConfigActivation.installedWiring
         check(installed == null || installed == config.wiringHash()) {
             "${config.javaClass.simpleName} changed since the app was installed. Sloth reloads it, but the " +
@@ -341,4 +389,11 @@ object RobotConfigActivation {
         if (active.location == RobotConfigFile.FileLocation.RESOURCE && active.name == name)
             active.resourceId != resourceId
         else wiringChanged
+}
+
+private object RobotConfigDefaults {
+    /**
+     * RobotConfig's default budget, for sessions that never name their RobotConfig, such as tests.
+     */
+    const val BUDGET_AMPS = 16.0
 }

@@ -408,6 +408,7 @@ internal class GumOpMode(
         environment.sample()
         timing?.end(UpdatePhase.INPUT)
         step()
+        environment.hardware.applyPower(environment.telemetry)
         timing?.end(UpdatePhase.PROGRAM)
         telemetry.update()
         logged.send()
